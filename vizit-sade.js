@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.11";
+  const APP_VERSION = "1.19.12";
   /********************************************************************
-   * VİZİT SADE V1.19.11 KLİNİK PANEL
+   * VİZİT SADE V1.19.12 KLİNİK PANEL
+   * - V1.19.12: Kültür üremeleri, kolanjiografi normal metin bulguları ve Order menüsü.
    * - V1.19.11: Vizit çıktısından Tanı ve Plan alanları kaldırıldı.
    * - V1.19.10: INR laboratuvar eşleştirmesi, kart ve vizit tablosu satırı.
    * - V1.19.9: İlk sayfa 38 punto; sonraki sayfalarda başlık 13 punto.
@@ -1500,14 +1501,14 @@
   }
 
   function htmlToText(raw) {
-    const text = String(raw || "");
+    const text = String(raw || "").replace(/<br\s*\/?\s*>|<\/(?:p|div|li|tr|h[1-6])\s*>/gi, "$&\n");
     if (!/<[^>]+>/.test(text)) return cleanMultiline(text);
     try {
       const doc = new DOMParser().parseFromString(text, "text/html");
       Array.from(doc.querySelectorAll("img,script,style")).forEach((x) => x.remove());
       return cleanMultiline(doc.body.innerText || doc.body.textContent || "");
     } catch (e) {
-      return cleanMultiline(text.replace(/<[^>]+>/g, " "));
+      return cleanMultiline(text.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">"));
     }
   }
 
@@ -1570,9 +1571,12 @@
 
   function radiologyTextFromRaw(raw) {
     const text = String(raw || "");
+    const full = usableRadiologyText(htmlToText(text));
+    // Kolanjiografide başlığının altındaki normal bulguları koru;
+    // diğer görüntülemelerde mevcut yalnız kalın yazı kuralı devam eder.
+    if (/kolanji(?:y)?ografide\b/i.test(searchNorm(full))) return full;
     const bold = usableRadiologyText(extractBoldRadiologyText(text));
-    if (bold) return bold;
-    return usableRadiologyText(htmlToText(text));
+    return bold || full;
   }
 
   function deepRadiologyTextCandidates(obj, out = [], depth = 0) {
@@ -2178,6 +2182,47 @@
     return "";
   }
 
+  function cultureOrganismNames(row = {}) {
+    const names = [];
+    const add = (value) => {
+      if (value == null || typeof value === "number" || typeof value === "boolean") return;
+      const text = clean(typeof value === "object" ? value?.adi || value?.ad || value?.name || "" : value);
+      if (/^(?:[\d.,]+|-|yok|ureme yok|ureme olmadi|saptanmadi|etken saptanmadi|negatif|none)$|beklen|bekliyor/.test(searchNorm(text))) return;
+      if (text && !names.some((name) => searchNorm(name) === searchNorm(text))) names.push(text);
+    };
+    for (const root of [row, row.lisHastaTupTetkik].filter(Boolean)) {
+      ["mikroorganizmaAdi", "mikroorganizma", "organizmaAdi", "organizma", "ureyenMikroorganizmaAdi",
+        "ureyenMikroorganizma", "bakteriAdi", "bakteri", "etkenAdi", "etken"].forEach((key) => add(root[key]));
+      ["mikroorganizmaList", "ureyenMikroorganizmaList", "organizmaList", "etkenList"].forEach((key) => {
+        if (Array.isArray(root[key])) root[key].forEach((item) => add(item?.mikroorganizma || item?.organizma || item?.mikroorganizmaAdi || item));
+      });
+    }
+    return names;
+  }
+
+  function cultureResultInfo(row = {}, value = "") {
+    const text = cleanMultiline(String(value || row.sonucAciklama || row.uremeSonucu || "")
+      .replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " "));
+    const normalized = searchNorm(text);
+    const negative = /ure(?:me\s*(?:olmadi|olmam|yok|saptanmadi|saptanmam|gozlenmedi|gorulmedi|izlenmedi)|medi)|no\s+growth|^(?:kultur(?: sonucu)?\s*[:=-]?\s*)?(?:negatif|negative)\b/.test(normalized);
+    const pending = /beklen|bekliyor|devam\s+ediyor|calisiliyor|pending/.test(normalized);
+    if (negative) return { text, positive:false };
+    const names = cultureOrganismNames(row);
+    if (names.length) return { text:names.join(", ") + " üredi", positive:true };
+    if (/\buredi\b|ureme\s+(?:oldu|saptandi|goruldu|izlendi|mevcut|var)|growth\s+(?:of|detected)/.test(normalized)) return { text, positive:true };
+    if (pending) return { text, positive:false };
+    // Yalnız açık mikroorganizma adından oluşan sonuçta isim kültürün sonucudur.
+    // Antibiyotik duyarlılık harfleri/nümerik kodlardan üreme sonucu üretilmez.
+    if (/^(?:e\.?\s*coli|[a-z]\.\s*[a-z]+(?:\s+[a-z]+)?|escherichia\s+coli|(?:klebsiella|staphylococcus|streptococcus|enterococcus|pseudomonas|acinetobacter|candida|proteus|enterobacter|citrobacter|serratia|bacteroides)\s+[a-z][a-z. -]*)$/i.test(normalized)) {
+      return { text:text + " üredi", positive:true };
+    }
+    return { text:/^[\d.,\s]+$|^[rsıi]$/i.test(text) ? "" : text, positive:false };
+  }
+
+  function cultureFollowLabel(item = {}) {
+    return (item.name || "Kültür") + (clean(item.resultText) ? ": " + clean(item.resultText) : "");
+  }
+
   function summarizeLabs(details) {
     const wanted = {};
     const glucoseChecks = [];
@@ -2305,12 +2350,20 @@
       const source = labSourceText(row);
       if (isCulture(source + " " + test)) {
         const hay = searchNorm(source + " " + test);
-        const name = /doku|tissue/.test(hay) ? "Doku kültürü"
+        const name = /apse|abse|abscess/.test(hay) ? "Apse kültürü"
+          : /doku|tissue/.test(hay) ? "Doku kültürü"
           : /kan|blood/.test(hay) ? "Kan kültürü"
           : /yara|wound/.test(hay) ? "Yara kültürü"
+          : /idrar|urine/.test(hay) ? "İdrar kültürü"
           : (clean(test) || "Kültür");
-        const item = { name, date:date || resultDate || "" };
-        if (!cultures.some((x) => norm(x.name) === norm(item.name) && shortDate(x.date) === shortDate(item.date))) cultures.push(item);
+        const result = cultureResultInfo(row, value);
+        const item = { name, date:date || resultDate || "", resultText:result.text, positive:result.positive };
+        const existing = cultures.find((x) => norm(x.name) === norm(item.name) && shortDate(x.date) === shortDate(item.date));
+        if (!existing) cultures.push(item);
+        else if (result.positive && !existing.positive) Object.assign(existing, item);
+        else if (result.positive === existing.positive && result.text && !searchNorm(existing.resultText).includes(searchNorm(result.text))) {
+          existing.resultText = [existing.resultText, result.text].filter(Boolean).join("; ");
+        }
       }
       const key = normalizeLabName(test);
       if (!key) continue;
@@ -2367,7 +2420,7 @@
       value?.tetkikAdi || value?.parametreAdi || value?.testAdi || value?.hizmetAdi || "";
     const result = value?.lisHastaTupTetkik?.sonucByRapor || value?.lisHastaTupTetkik?.sonuc ||
       value?.sonucByRapor || value?.sonuc || value?.sonucDegeri || value?.deger || "";
-    if (clean(test) && clean(result)) out.push(value);
+    if (clean(test) && (clean(result) || cultureOrganismNames(value).length)) out.push(value);
     ["data", "rows", "items", "children", "records", "list", "detayList", "sonucList"].forEach((key) => {
       if (value[key] && typeof value[key] === "object") flattenLabDetailRows(value[key], out, seen);
     });
@@ -3040,6 +3093,20 @@
       note.innerText = "Hızlı Order açılamadı: " + (error?.message || error);
       window.setTimeout(() => note.remove(), 7000);
     }
+  }
+
+  function orderViewHtml(patients = []) {
+    const t = activeTheme();
+    const rows = sortPatientsForDisplay(patients).map((p) => {
+      const orders = (p.orders || []).map((x) => {
+        const name = aoeDrugName(x.name || x.adi || "");
+        const highlighted = /\b(?:enox|oksapar)\b/i.test(searchNorm(x.name || x.adi || ""));
+        const details = [x.dose || x.doz, [x.amount || x.miktar, x.unit].map(clean).filter(Boolean).join(" "), x.usage || x.kullanimSekli].map(clean).filter(Boolean).join(" · ");
+        return `<div style="padding:7px 9px;border-bottom:1px solid ${t.border};${highlighted ? "color:#b91c1c;background:#fef2f2;font-weight:900;" : ""}"><b>${escapeHtml(name)}</b>${details ? ` — ${escapeHtml(details)}` : ""}</div>`;
+      }).join("");
+      return `<tr><td style="padding:12px;vertical-align:top;border:1px solid ${t.border};width:25%;"><b>${escapeHtml(p.adSoyad || "—")}</b><div>Oda: ${escapeHtml(p.oda || p.yatak || "—")}</div><small>${escapeHtml(p.birim || p.servis || p.klinik || "")}</small></td><td style="border:1px solid ${t.border};vertical-align:top;">${orders || `<div style="padding:10px;">${p.loading ? "Veri alınıyor…" : "Order verisi bulunamadı."}</div>`}</td></tr>`;
+    }).join("");
+    return `<section style="color:${t.text};background:${t.surface};padding:12px;border-radius:10px;"><h2 style="margin:0 0 10px;">Order · ${patients.length} hasta</h2><table style="border-collapse:collapse;width:100%;font-size:13px;"><thead><tr><th style="text-align:left;padding:8px;">Hasta / Oda</th><th style="text-align:left;padding:8px;">Order</th></tr></thead><tbody>${rows || '<tr><td colspan="2">Hasta bulunamadı.</td></tr>'}</tbody></table></section>`;
   }
 
   function replacementViewHtml(patients = []) {
@@ -3878,6 +3945,7 @@ ${consults || "-"}
         if (!item.reportText && old?.reportText) item.reportText = old.reportText;
         if (!item.reportText && item.reportId && state.radiologyTextCache[clean(item.reportId)]) item.reportText = state.radiologyTextCache[clean(item.reportId)];
         if (!item.reportDate && old?.reportDate) item.reportDate = old.reportDate;
+        item.reportTextVersion = old?.reportTextVersion || 0;
         return item;
       });
 
@@ -3886,10 +3954,10 @@ ${consults || "-"}
       // Ayrıntılı export tetkiklerinin raporunu ve panel için ilk 12 raporu indir;
       // diğerlerinde Takip bölümü için ad/tarih yeterlidir.
       if (index >= 12 && !aoeAllowedImaging(item) && !aoeIsImageGuidedBiopsy(item)) continue;
-      if (!item.reportId || item.reportText) continue;
+      if (!item.reportId || (item.reportText && (!aoeIsBiliaryProcedure(item) || item.reportTextVersion === 2))) continue;
       try {
         const fetched = await fetchRadiologyReportText(item.reportId);
-        if (fetched.text) item.reportText = fetched.text;
+        if (fetched.text) { item.reportText = fetched.text; item.reportTextVersion = 2; }
         if (fetched.reportDate) item.reportDate = fetched.reportDate;
       } catch (e) {
         p.errors = p.errors || [];
@@ -5819,18 +5887,19 @@ ${consults || "-"}
         : (state.activeView === "replacement" ? `${filteredPatients.length} hasta · replasman takibi` : (state.lastMessage || `${state.patients.length} hasta`));
     }
     const replacementMode = state.activeView === "replacement";
-    if (notificationBar) notificationBar.style.display = replacementMode ? "none" : "block";
-    if (output) output.style.display = replacementMode ? "none" : "block";
+    const orderMode = state.activeView === "orders";
+    if (notificationBar) notificationBar.style.display = replacementMode || orderMode ? "none" : "block";
+    if (output) output.style.display = replacementMode || orderMode ? "none" : "block";
     grid.style.padding = replacementMode ? "6px" : "10px";
     grid.style.gap = replacementMode ? "5px" : "10px";
-    grid.style.display = replacementMode ? "block" : "grid";
+    grid.style.display = replacementMode || orderMode ? "block" : "grid";
     grid.style.overflowY = "auto";
     grid.style.gridTemplateColumns = replacementMode ? "1fr" : `repeat(auto-fill,minmax(${state.cardWidth || 290}px,1fr))`;
     const patientKeys = filteredPatients.map(displayKey);
     const layoutSignature = JSON.stringify([state.activeView,state.searchText,state.uiFilters,state.sortMode,state.cardWidth,state.cardHeight,patientKeys]);
     const cardSignature = (p) => JSON.stringify([p.updatedAt,p.loading,p.tani,p.diyet,p.clinical,p.labDate,p.vitals,p.labs,p.orders,p.consults,p.radiology,p.changedLabels,p.errors,(state.pinnedKeys || []).includes(displayKey(p)),(state.pausedKeys || []).includes(displayKey(p))]);
-    if (replacementMode || layoutSignature !== state.lastLayoutSignature) {
-      grid.innerHTML = replacementMode
+    if (replacementMode || orderMode || layoutSignature !== state.lastLayoutSignature) {
+      grid.innerHTML = orderMode ? orderViewHtml(filteredPatients) : replacementMode
         ? replacementViewHtml(filteredPatients)
         : consultTrackingCardV16() + (filteredPatients.length
           ? filteredPatients.map(patientCardV16).join("")
@@ -6089,6 +6158,7 @@ ${consults || "-"}
         <span style="flex:1;"></span>
         <button id="fsl-view-patients" class="vs-btn" style="background:${state.activeView === "patients" ? t.primary : "#64748b"};color:#fff;">Vizit</button>
         <button id="fsl-view-replacement" class="vs-btn" style="background:${state.activeView === "replacement" ? "#d97706" : "#64748b"};color:#fff;">Replasman</button>
+        <button id="fsl-view-orders" class="vs-btn" style="background:${state.activeView === "orders" ? t.primary : "#64748b"};color:#fff;">Order</button>
         <button id="fsl-notifications" class="vs-btn" style="background:#334155;color:#fff;">Bildirimler</button>
       </section>
       <section id="fsl-service-strip" class="vs-summary">${serviceSummaryHtml()}</section>
@@ -6174,6 +6244,7 @@ ${consults || "-"}
       state.gridScroll = 0;
       uiEl("fsl-view-patients").style.background = activeTheme().primary;
       uiEl("fsl-view-replacement").style.background = "#64748b";
+      uiEl("fsl-view-orders").style.background = "#64748b";
       render();
     };
     uiEl("fsl-view-replacement").onclick = () => {
@@ -6181,8 +6252,18 @@ ${consults || "-"}
       state.gridScroll = 0;
       uiEl("fsl-view-patients").style.background = "#64748b";
       uiEl("fsl-view-replacement").style.background = "#d97706";
+      uiEl("fsl-view-orders").style.background = "#64748b";
       render();
       if (!state.bootstrapStarted) bootstrapFullRefresh();
+    };
+
+    uiEl("fsl-view-orders").onclick = () => {
+      state.activeView = "orders";
+      state.gridScroll = 0;
+      uiEl("fsl-view-patients").style.background = "#64748b";
+      uiEl("fsl-view-replacement").style.background = "#64748b";
+      uiEl("fsl-view-orders").style.background = activeTheme().primary;
+      render();
     };
 
     panel.addEventListener("pointerdown", () => {
@@ -6663,7 +6744,7 @@ ${consults || "-"}
         if (report && parseTrDate(reportDate)) add(3, "Biyopsi", reportDate);
       }
     });
-    (p.cultures || []).forEach((item) => add(2, item.name || "Kültür", item.date));
+    (p.cultures || []).forEach((item) => add(2, cultureFollowLabel(item), item.date));
     aoeRecentConsults(p).forEach((item) => {
       const unit = clean(item.unit || item.requestUnit || item.requestedUnit || item.birim || "Konsültasyon");
       add(0, unit + " kons", item.date || item.tarih || item.requestDate || item.istemTarihi);

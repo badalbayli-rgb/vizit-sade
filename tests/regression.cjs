@@ -17,6 +17,60 @@ const run = code => vm.runInContext(code, context);
 const originalApiJson = run('apiJson');
 let count = 0;
 function test(name, fn) { fn(); count++; console.log('PASS ' + name); }
+test('Cholangiography retains ordinary findings below bold headings; other imaging stays bold-only', () => {
+  const originalBold=run('extractBoldRadiologyText');
+  run(`extractBoldRadiologyText=()=> 'Kolanjiografide;\\nPerkütan biliyer drenaj işlemi:';`);
+  context.reportHtml='<p><b>Teknik:</b> TEKNIK_GIZLI</p><p><strong>Kolanjiografide;</strong></p><p>SENTETIK_BULGU_NORMAL_YAZI</p><p><b>Perkütan biliyer drenaj işlemi:</b></p><p>SENTETIK_DRENAJ_NORMAL_YAZI</p>';
+  const text=run('radiologyReportText({data:{raporText:reportHtml}})');
+  assert.ok(text.includes('SENTETIK_BULGU_NORMAL_YAZI'));
+  assert.ok(text.includes('SENTETIK_DRENAJ_NORMAL_YAZI'));
+  assert.ok(text.includes('\n'));
+  context.capturedReport=text;
+  const excerpt=run('aoeImagingReport({exam:"Perkütan bilier drenaj",reportText:capturedReport})');
+  assert.ok(!excerpt.includes('TEKNIK_GIZLI'));
+  assert.ok(excerpt.includes('SENTETIK_BULGU_NORMAL_YAZI'));
+  run(`extractBoldRadiologyText=()=> 'KALIN_BULGU';`);
+  assert.equal(run('radiologyTextFromRaw("<p><b>KALIN_BULGU</b> NORMAL_YAZI_ALINMASIN</p>")'),'KALIN_BULGU');
+  context.extractBoldRadiologyText=originalBold;
+});
+
+test('Order view lists all medicines, highlights Enox/Oksapar and escapes source content', () => {
+  const theme=run('activeTheme');
+  run(`activeTheme=()=>({text:'#111',surface:'#fff',border:'#ccc'});`);
+  context.orderPatients=[{adSoyad:'TEST <AD>',oda:'5301',birim:'Genel Cerrahi 1',orders:[
+    {name:'ENOX 4000 IU',dose:'1x1'}, {name:'OKSAPAR 6000 IU',dose:'1x1'},
+    {name:'PARASETAMOL',dose:'3x1 <script>'}]}];
+  const html=run('orderViewHtml(orderPatients)');
+  assert.equal((html.match(/background:#fef2f2/g)||[]).length,2);
+  for(const value of ['ENOX','OKSAPAR','PARASETAMOL','5301','TEST &lt;AD&gt;','3x1 &lt;script&gt;']) assert.ok(html.includes(value));
+  assert.ok(!html.includes('<script>'));
+  context.activeTheme=theme;
+});
+test('Culture growth preserves organism names, handles negative/pending results and does not mistake Gram-negative for no growth', () => {
+  for(const [value,expected] of [['E. coli','E. coli üredi'],['Escherichia coli','Escherichia coli üredi'],
+    ['S. aureus','S. aureus üredi'],['E. coli üredi','E. coli üredi'],['Üreme olmadı','Üreme olmadı'],['Sonuç bekleniyor','Sonuç bekleniyor']]) {
+    context.result=value;assert.equal(run('cultureResultInfo({},result).text'),expected);
+  }
+  assert.equal(run('cultureResultInfo({},"Üreme olmadı").positive'),false);
+  assert.equal(run('cultureResultInfo({},"Sonuç bekleniyor").positive'),false);
+  assert.equal(run('cultureResultInfo({mikroorganizma:{adi:"E. coli"}},"Gram negatif basil").positive'),true);
+  assert.equal(run('cultureResultInfo({mikroorganizma:{adi:"E. coli"}},"Antibiyogram sonucu bekleniyor").text'),'E. coli üredi');
+  assert.equal(run('cultureResultInfo({mikroorganizma:123},"S").text'),'');
+});
+test('Culture report rows merge preliminary/final results and keep blood and abscess isolates separate', () => {
+  context.cultureRows=[
+    {tetkikAdi:'Kan kültürü',sonuc:'Sonuç bekleniyor',sonucTarihi:'20.10.2026'},
+    {tetkikAdi:'Kan kültürü',sonuc:'E. coli',sonucTarihi:'20.10.2026'},
+    {tetkikAdi:'Kan kültürü',sonuc:'E. coli',sonucTarihi:'20.10.2026'},
+    {tetkikAdi:'Abse kültürü',mikroorganizma:{adi:'Klebsiella pneumoniae'},sonucTarihi:'20.10.2026'},
+    {tetkikAdi:'Abse kültürü',sonuc:'Candida albicans',sonucTarihi:'20.10.2026'}];
+  run('cultureSummary=summarizeLabs(flattenLabDetailRows({data:cultureRows})).cultures');
+  assert.equal(context.cultureSummary.length,2);
+  assert.equal(context.cultureSummary.find(x=>x.name==='Kan kültürü').resultText,'E. coli üredi');
+  const abscess=context.cultureSummary.find(x=>x.name==='Apse kültürü');
+  assert.ok(abscess.resultText.includes('Klebsiella pneumoniae üredi'));
+  assert.ok(abscess.resultText.includes('Candida albicans üredi'));
+});
 test('INR aliases are collected and dated values reach patient cards and HTML/Word lab tables', () => {
   for(const name of ['INR','İNR','PT (INR)','INR (Koagülasyon)','International Normalized Ratio']) {
     context.labName=name;assert.equal(run('normalizeLabName(labName)'),'INR');
@@ -344,9 +398,19 @@ test('Visit exports omit diagnosis and plan fields while preserving operation', 
   }
   context.aoeLiveFixed=oldLiveFixed;
 });
+test('Blood and abscess growth reaches follow-up in HTML and Word', () => {
+  run(`patient={yatis:'19.10.2026',cultures:cultureSummary};`);
+  for(const output of [run('aoePatientHtml(patient)'),run('aoeWordPatient(patient)')]) {
+    const follow=output.slice(output.indexOf('Takip:'),output.indexOf('Konsültasyonlar:'));
+    assert.ok(follow.includes('Kan kültürü: E. coli üredi'));
+    assert.ok(follow.includes('Apse kültürü: Klebsiella pneumoniae üredi'));
+    assert.ok(follow.includes('Candida albicans üredi'));
+    assert.ok(!follow.includes('Sonuç bekleniyor'));
+  }
+});
 test('HTML and Word show biliary findings after the heading and retain every procedure in follow-up', () => {
   run(String.raw`patient={yatis:'20.10.2026',radiology:[
-    {exam:'Perkütan bilier drenaj',date:'10.10.2026',reportText:'Teknik: GIZLENECEK_TEKNIK\nKolanjiografide;\nKORUNACAK_BULGU\nPerkütan biliyer drenaj işlemi: KORUNACAK_ISLEM'},
+    {exam:'Perkütan bilier drenaj',date:'10.10.2026',reportText:radiologyReportText({data:{raporText:'<p><b>Teknik:</b> GIZLENECEK_TEKNIK</p><p><b>Kolanjiografide;</b></p><p>KORUNACAK_BULGU</p><p><b>Perkütan biliyer drenaj işlemi:</b> KORUNACAK_ISLEM</p>'}})},
     {exam:'Endoskopik biliyer stend yerleştirilmesi',date:'10.10.2026'},
     {exam:'Endoskopik sfinkterotomi',date:'10.10.2026'}]};`);
   for(const output of [run('aoePatientHtml(patient)'),run('aoeWordPatient(patient)')]) {
@@ -381,6 +445,20 @@ test('HTML and Word exports retain pre-transfer consultation answers and follow-
   }
 });
 async function integration() {
+  let reportReads=0;
+  context.state.radiologyTextCache={'902':'Kolanjiografide;'};
+  context.apiJson=async url=>{
+    if(url.endsWith('getRisHizmetSonucInfoList')) return {data:[{raporId:902,risOrderKodAdi:'Perkütan bilier drenaj',istemTarihi:'20.10.2026'}]};
+    if(url.endsWith('/902')) {reportReads++; return {data:{raporText:'<p><b>Kolanjiografide;</b></p><p>YENIDEN_OKUNAN_SENTETIK_BULGU</p>'}};}
+    throw Error('Unexpected radiology request');
+  };
+  context.radPatient={hastaGelisId:100,hastaId:200,radiology:[{reportId:'902',reportText:'Kolanjiografide;'}]};
+  await run('fetchRadiology(radPatient)');
+  assert.equal(reportReads,1);
+  assert.ok(context.radPatient.radiology[0].reportText.includes('YENIDEN_OKUNAN_SENTETIK_BULGU'));
+  await run('fetchRadiology(radPatient)');
+  assert.equal(reportReads,1);
+  count++;console.log('PASS Legacy biliary heading-only cache is refreshed once and then reused');
   context.AbortController = AbortController;
   context.URLSearchParams = URLSearchParams;
   context.window = {location:{origin:'http://example.test'},setTimeout,clearTimeout};

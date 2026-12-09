@@ -1,6 +1,10 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.11**
+Güncel sürüm: **V1.19.12**
+
+V1.19.12: Sağ üstte Replasman yanında **Order** menüsü eklendi. Hastalar mevcut klinik sırasıyla, aktif ilaç orderlarının tamamı ve doz/kullanım bilgileriyle listelenir; **Enox ve Oksapar kırmızı** gösterilir. Menü mevcut tarama verisini kullanır ve yeni tarama veya order işlemi başlatmaz. `Kolanjiografide;` başlığı bulunan raporlarda normal yazılmış bulgular da korunur; görüntüleme çıktısında başlıktan sonraki bölüm gösterilir. Diğer görüntülemelerin yalnız kalın metin alma davranışı korunur. Önceden yalnız başlıkları alınmış biliyer raporlar sonraki veri toplamada yeniden okunur.
+
+V1.19.12: Kültür sonuç metni ve üreyen mikroorganizma bilgisi korunur. Takip'te `Kan kültürü: E. coli üredi`, `Apse kültürü: … üredi` gibi gösterilir. Aynı günkü tekrar kayıtlar birleştirilir; birden fazla mikroorganizma korunur, pozitif sonuç ön sonucu günceller. Üreme yok/bekleyen sonuçlar pozitif olarak işaretlenmez. Yalnız FONET'in döndürdüğü sonuç/organizma bilgisi kullanılır; veri gelmiyorsa kültür adıyla gösterim devam eder.
 
 V1.19.11: Word/Google Docs ve HTML vizit çıktılarındaki ayrı Tanı ve Plan satırları kaldırıldı. Operasyon, klinik izlem ve diğer bölümler korunur.
 

@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.7**
+Güncel sürüm: **V1.19.8**
+
+V1.19.8: Başlık **BATIN BÜLTENİ** olarak değiştirildi. Yalnız üstbilgiye serif gazete yazısı, ince üst çizgi, çift alt çizgi ve tarihli sayı satırı uygulandı. İlk sayfa büyük, sonraki sayfalar küçük üstbilgi kullanır. Hasta tabloları, satır aralıkları ve klinik sırası değişmedi.
 
 V1.19.7: Kağıtta Vizit Sade başlığı yerine ilk sayfada büyük **Servisin Sesi**, sonraki sayfalarda küçük Servisin Sesi üstbilgisi kullanılır. Altında `Sayı: GG.AA.YYYY` bulunur; tarih çıktı anında Europe/Istanbul saat diliminden hesaplanır. Ön kağıt ortadan ikiye bölünür; hasta/oda ve boş Yapılacaklar tablosu önce sol yarıdan aşağı, ardından sağ yarıdan devam eder. Satırlar genişletilmiştir. Mevcut klinik sırası korunur.
 

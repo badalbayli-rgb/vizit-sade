@@ -44,15 +44,19 @@ test('Front sheet has exactly two table columns, one row per patient and an empt
   assert.ok(!/w:br w:type="(?:page|column)"/.test(word));
   assert.equal(run('aoeFrontSheetWord([])'), '');
 });
-test('Servisin Sesi headers use large first-page text, smaller running text and the Turkey issue date', () => {
+test('Batin Bulteni newspaper masthead changes only headers and keeps the Turkey issue date', () => {
   const first=run('aoePaperHeaderWord(true)'),regular=run('aoePaperHeaderWord(false)');
   for(const header of [first,regular]) {
-    assert.ok(header.includes('Servisin Sesi'));
+    assert.ok(header.includes('BATIN BÜLTENİ'));
     assert.ok(header.includes('Sayı: 21.10.2026'));
     assert.ok(!header.includes('VİZİT SADE'));
+    assert.ok(!header.includes('Servisin Sesi'));
+    assert.ok(header.includes('w:val="double"'));
+    assert.ok(header.includes('<w:top'));
   }
   assert.ok(first.includes('w:sz w:val="76"'));
-  assert.ok(regular.includes('w:sz w:val="30"'));
+  assert.ok(regular.includes('w:sz w:val="36"'));
+  assert.ok(first.includes('GÜNLÜK SERVİS VİZİTİ'));
   assert.equal(run('aoePaperDate(Date.UTC(2026,11,9,22,30))'),'10.12.2026');
   assert.ok(run('aoeFrontSheetWord(frontPatients)').includes('<w:titlePg/>'));
 });

@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.7";
+  const APP_VERSION = "1.19.8";
   /********************************************************************
-   * VİZİT SADE V1.19.7 KLİNİK PANEL
+   * VİZİT SADE V1.19.8 KLİNİK PANEL
+   * - V1.19.8: Yalnız üstbilgide Batın Bülteni gazete künyesi.
    * - V1.19.7: Servisin Sesi başlığı, tarihli üstbilgi ve iki yarılı ön kağıt.
    * - V1.19.6: Ön kağıtta hasta başına tek satır, iki sütun ve boş yapılacaklar.
    * - V1.19.5: İki sütunlu, yazı alanları boş ön kağıt.
@@ -6944,10 +6945,17 @@ ${consults || "-"}
   }
 
   function aoePaperHeaderWord(large = false) {
-    const title = aoeWordParagraph("Servisin Sesi", { size:large ? 38 : 15, bold:true, align:"center", after:40 });
-    const issue = aoeWordParagraph("Sayı: " + aoePaperDate(), { size:large ? 11 : 9, align:"center", after:80 });
+    const topRule = '<w:pBdr><w:top w:val="single" w:sz="4" w:space="3" w:color="000000"/></w:pBdr>';
+    const bottomRule = '<w:pBdr><w:bottom w:val="double" w:sz="10" w:space="3" w:color="000000"/></w:pBdr>';
+    const kicker = large ? aoeWordParagraph("GÜNLÜK SERVİS VİZİTİ", { size:8, align:"center", after:120 })
+      .replace('<w:pPr>', '<w:pPr>' + topRule) : "";
+    const title = aoeWordParagraph("BATIN BÜLTENİ", { size:large ? 38 : 18, bold:true, align:"center", after:30 })
+      .replace('<w:pPr>', '<w:pPr>' + (large ? "" : topRule))
+      .replace('<w:rPr>', '<w:rPr><w:spacing w:val="' + (large ? 20 : 10) + '"/>');
+    const issue = aoeWordParagraph("Sayı: " + aoePaperDate(), { size:large ? 10 : 8, align:"center", after:50 })
+      .replace('<w:pPr>', '<w:pPr>' + bottomRule);
     return '<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-      (title + issue).replace(/Tahoma/g, "Times New Roman") + '</w:hdr>';
+      (kicker + title + issue).replace(/Tahoma/g, "Times New Roman") + '</w:hdr>';
   }
 
   function aoePaperHeaderReferences() {
@@ -6959,7 +6967,7 @@ ${consults || "-"}
     const card = (p) => '<tr class="front-row"><td class="front-identity"><b>' +
       aoeEsc(p.adSoyad || "—") + '</b><br>Oda: ' + aoeEsc(p.oda || "—") +
       '</td><td class="front-tasks">&nbsp;</td></tr>';
-    return '<section class="front-page"><h1>Servisin Sesi</h1><div class="paper-issue">Sayı: ' + aoeEsc(aoePaperDate()) + '</div><div class="front-columns"><table class="front-patient">' +
+    return '<section class="front-page"><header class="paper-masthead"><div class="paper-kicker">GÜNLÜK SERVİS VİZİTİ</div><h1>BATIN BÜLTENİ</h1><div class="paper-issue">Sayı: ' + aoeEsc(aoePaperDate()) + '</div></header><div class="front-columns"><table class="front-patient">' +
       '<thead><tr><th>Hasta Adı Soyadı / Oda No</th><th>Yapılacaklar</th></tr></thead><tbody>' + patients.map(card).join("") + '</tbody></table></div></section>';
   }
 
@@ -6987,7 +6995,7 @@ ${consults || "-"}
 
   function aoeDocumentHtml() {
     const columns = aoeSplitColumns(aoeSortedPatients());
-    return '<!doctype html><html><head><meta charset="utf-8"><title>Servisin Sesi</title><style>' +
+    return '<!doctype html><html><head><meta charset="utf-8"><title>Batın Bülteni</title><style>' +
       '@page{size:A4;margin:18mm 14mm 17mm 14mm}' +
       'body{margin:0;color:#000;font-family:Tahoma,Arial,sans-serif;font-size:9pt;line-height:1.03}' +
       '.title{font-size:17pt;font-weight:bold;margin:0 0 6pt}' +
@@ -7006,11 +7014,11 @@ ${consults || "-"}
       '.labs{font-size:9pt}.imaging,.imaging *,.consult-item,.consult-item *{font-size:9pt}.patient b{font-weight:bold}' +
       '.section-gap{font-size:9pt;line-height:9pt;height:9pt}' +
       '.patient-gap{font-family:Tahoma,Arial,sans-serif;font-size:9pt;line-height:9pt;height:18pt}' +
-      '.front-page{break-after:page;page-break-after:always}.front-page h1{font: bold 38pt "Times New Roman",serif;text-align:center;margin:0}.paper-issue{text-align:center;margin-bottom:12pt}' +
+      '.front-page{break-after:page;page-break-after:always}.paper-masthead{border-top:1px solid #000;border-bottom:4px double #000;text-align:center;margin-bottom:12pt;padding:3pt 0}.paper-kicker{font:8pt "Times New Roman",serif;letter-spacing:1pt}.front-page h1{font:bold 38pt "Times New Roman",serif;text-align:center;letter-spacing:1pt;margin:0}.paper-issue{font:10pt "Times New Roman",serif;text-align:center}' +
       '.front-columns{column-count:2;column-gap:12pt;column-rule:1px solid #999;column-fill:balance}' +
       '.front-patient{width:100%;table-layout:fixed;border-collapse:collapse}.front-patient tr{break-inside:avoid;page-break-inside:avoid}' +
       '.front-patient td,.front-patient th{border:1px solid #808080;vertical-align:top;text-align:left;padding:3pt;font-size:9pt}.front-row td{height:35pt}.front-identity{width:34%}.front-tasks{width:66%}' +
-      '</style></head><body>' + aoeFrontSheetHtml(aoeSortedPatients()) + '<div class="title">Servisin Sesi</div><div>Sayı: ' + aoeEsc(aoePaperDate()) + '</div>' +
+      '</style></head><body>' + aoeFrontSheetHtml(aoeSortedPatients()) + '<header class="paper-masthead"><div style="font:bold 18pt Times New Roman,serif">BATIN BÜLTENİ</div><div class="paper-issue">Sayı: ' + aoeEsc(aoePaperDate()) + '</div></header>' +
       '<table class="columns"><tbody><tr><td>' + columns[0] + '</td><td>' + columns[1] +
       '</td></tr></tbody></table></body></html>';
   }

@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19";
+  const APP_VERSION = "1.19.1";
   /********************************************************************
-   * VİZİT SADE V1.19 KLİNİK PANEL
+   * VİZİT SADE V1.19.1 KLİNİK PANEL
+   * - V1.19.1: İlk taramadan sonra durur; otomatik izleme yalnız elle açılır.
    * - V1.19: Laboratuvar ve tümör markerleri için son 45 gün sınırı.
    * - V1.18: İzotonik hacimleri ve sayfalı laboratuvar kabul geçmişi.
    * - V1.17: İnfüzyon/OKSAPAR kısa adları, metronidazol torbası ve CA ad eşleştirmesi.
@@ -4762,10 +4763,8 @@ ${consults || "-"}
 
   async function refreshAllDetails(force = false, reason = "scheduled") {
     if (!state.active || (!force && pageIsHidden())) return;
-    if (state.busy) {
-      if (force) state.pendingForceRefresh = true;
-      return;
-    }
+    if (!force && !state.monitor) return;
+    if (state.busy) return;
     state.busy = true;
     const isBootstrap = force && !state.bootstrapComplete;
     const cycleStartedAt = performance.now();
@@ -4812,16 +4811,12 @@ ${consults || "-"}
       state.lastMessage = `${isBootstrap ? "İlk tam yükleme" : "Detay"} tamamlandı: ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}`;
     } finally {
       if (isBootstrap) state.bootstrapComplete = true;
-      const rerunForced = state.pendingForceRefresh;
       state.pendingForceRefresh = false;
       state.busy = false;
       state.metrics.lastCycleMs = Math.round(performance.now() - cycleStartedAt);
       state.metrics.lastCycleAt = Date.now();
-      state.metrics.nextCycleAt = Date.now() + 120000;
+      state.metrics.nextCycleAt = state.monitor ? Date.now() + 120000 : 0;
       scheduleRender(25);
-      if (rerunForced && state.active) {
-        window.setTimeout(() => refreshAllDetails(true, "queued"), 250);
-      }
     }
   }
 
@@ -4856,6 +4851,17 @@ ${consults || "-"}
     }
     state.lastMessage = "Otomatik izleme açık: hasta bilgileri ve vitaller 120 sn. aralıkla güncellenir.";
     state.metrics.nextCycleAt = Date.now() + 120000;
+  }
+
+  function stopAutoMonitor() {
+    if (state.monitor) window.clearInterval(state.monitor);
+    state.monitor = null;
+    if (state.visibilityHandler) document.removeEventListener("visibilitychange", state.visibilityHandler);
+    state.visibilityHandler = null;
+    state.metrics.nextCycleAt = 0;
+    state.lastMessage = state.busy
+      ? "Otomatik izleme kapalı; devam eden tarama tamamlanınca duracak."
+      : "Otomatik izleme kapalı. Yeniden taramak için Yenile düğmesini kullanın.";
   }
 
   function restore() {
@@ -6044,7 +6050,7 @@ ${consults || "-"}
             <summary class="vs-btn" style="display:flex;align-items:center;background:#334155;color:#fff;list-style:none;">Araçlar ▾</summary>
             <div class="vs-tools"><div class="vs-tools-grid">
               <button id="fsl-collect" class="vs-btn" style="background:${t.primary};color:#fff;">Servisi Topla</button>
-              <button id="fsl-watch" class="vs-btn" style="background:${t.success};color:#fff;">Otomatik İzle</button>
+              <button id="fsl-watch" class="vs-btn" style="background:${t.success};color:#fff;">${state.monitor ? "Otomatik İzlemeyi Kapat" : "Otomatik İzlemeyi Aç"}</button>
               <button id="fsl-copy" class="vs-btn" style="background:#475569;color:#fff;">Metin Dışa Aktar</button>
               <button id="fsl-card-smaller" class="vs-btn" style="background:${t.surface2};color:${t.text};">Kart −</button>
               <button id="fsl-card-bigger" class="vs-btn" style="background:${t.surface2};color:${t.text};">Kart +</button>
@@ -6155,7 +6161,7 @@ ${consults || "-"}
       uiEl("fsl-view-patients").style.background = "#64748b";
       uiEl("fsl-view-replacement").style.background = "#d97706";
       render();
-      if (state.patients.some((p) => !p.labs || !Object.keys(p.labs).length)) refreshAllDetails(true, "replacement");
+      if (!state.bootstrapStarted) bootstrapFullRefresh();
     };
 
     panel.addEventListener("pointerdown", () => {
@@ -6216,6 +6222,11 @@ ${consults || "-"}
     };
 
     uiEl("fsl-watch").onclick = () => {
+      if (state.monitor) {
+        stopAutoMonitor();
+        render();
+        return;
+      }
       collectServicePatients();
       startAutoMonitor();
       if (!state.bootstrapComplete) bootstrapFullRefresh();
@@ -6231,7 +6242,6 @@ ${consults || "-"}
   patchNetwork();
   makePanel();
   collectServicePatients();
-  startAutoMonitor();
   window.setTimeout(() => {
     if (state.active) bootstrapFullRefresh();
   }, 600);
@@ -7661,6 +7671,9 @@ ${consults || "-"}
       alert("Hasta taraması devam ediyor. Panelde Hazır göstergesi yeşile dönünce tekrar deneyin.");
       return false;
     }
+    // Tamamlanan taramadaki eksikler için her çıktı tıklamasında bütün hastaları
+    // yeniden tarama. Mevcut verileri kullan; kullanıcı gerekirse Yenile'ye basar.
+    if (state.bootstrapComplete && info.total && !info.loading) return true;
     await refreshAllDetails(true, "autoexport");
     info = aoeReadiness();
     if (!info.total) {

@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19**
+Güncel sürüm: **V1.19.1**
+
+V1.19.1: Açılışta yalnız bir tarama yapılır; başarısız bölümler bir kez tekrar denenir ve tarama durur. Otomatik izleme varsayılan olarak kapalıdır; Araçlar menüsünden isteğe bağlı açılıp kapatılır. Tarama sürerken Yenile'ye tekrar basmak yeni bir tam tarama kuyruğa almaz. Tamamlanan taramadaki eksikler nedeniyle Word/Google Docs indirme veya Replasman sekmesine geçiş bütün hastaları yeniden taramaz. Yeni tarama için Yenile kullanılabilir. V1.19'daki görünüm ve son 45 gün sınırı korunur; ayrı Anestezi bölümü yoktur.
 
 V1.19: Laboratuvar taraması son 45 günle sınırlıdır. Kabul listesi en yeniden eskiye taranır; 45 gün sınırına ulaşılınca sonraki sayfalar ve eski tüpler sorgulanmaz. Marker bulunmazsa sınırsız geçmiş sorgusu yapılmaz. Son 45 günde sonucu olmayan tümör markerleri `—` olarak gösterilir; önceki taramadan kalmış eski sonuçlar temizlenir.
 

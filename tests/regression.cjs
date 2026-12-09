@@ -356,6 +356,49 @@ async function integration() {
   assert.equal(context.patient.lastFailedLabels.length, 0);
   assert.equal(context.patient.errors.length, 0);
   count++; console.log('PASS Partial retries preserve unresolved sections and clear only successfully recovered errors');
+  const intervalCallbacks = new Map();
+  const listeners = new Set();
+  let intervalId = 0;
+  context.performance = {now:()=>0};
+  context.setTimeout = fn=>{fn();return 1;};
+  context.window = {setTimeout:context.setTimeout,clearTimeout:()=>{},
+    setInterval:fn=>{intervalCallbacks.set(++intervalId,fn);return intervalId;},
+    clearInterval:id=>intervalCallbacks.delete(id)};
+  context.document = {addEventListener:(name,fn)=>listeners.add(fn),removeEventListener:(name,fn)=>listeners.delete(fn)};
+  run(`Object.assign(state,{active:true,busy:false,bootstrapStarted:false,bootstrapComplete:false,
+    monitor:null,visibilityHandler:null,patients:[{key:'once',hastaId:1}],pausedKeys:[],metrics:{cycles:0}});
+    collectServicePatients=()=>{}; pageIsHidden=()=>false; scheduleRender=()=>{};
+    var scanCalls=0;
+    refreshPatientDetails=async()=>{scanCalls++;return scanCalls===1 ? ['Lab'] : [];};`);
+  await run('bootstrapFullRefresh()');
+  assert.equal(run('scanCalls'),2);
+  assert.equal(run('state.metrics.cycles'),1);
+  assert.equal(run('state.bootstrapComplete'),true);
+  assert.equal(run('state.metrics.nextCycleAt'),0);
+  assert.equal(intervalCallbacks.size,0);
+  await run('refreshAllDetails(false)');
+  assert.equal(run('scanCalls'),2);
+  count++;console.log('PASS Startup scans once, retries failed sections once, and does not start periodic scanning');
+  run(`refreshPatientDetails=async()=>{scanCalls++;await refreshAllDetails(true,'manual');return [];};`);
+  await run(`refreshAllDetails(true,'manual')`);
+  assert.equal(run('scanCalls'),3);
+  assert.equal(run('state.metrics.cycles'),2);
+  assert.equal(run('state.pendingForceRefresh'),false);
+  count++;console.log('PASS Refresh clicks during a scan do not queue another full scan');
+  run('startAutoMonitor()');
+  assert.equal(intervalCallbacks.size,1);
+  await [...intervalCallbacks.values()][0]();
+  assert.equal(run('scanCalls'),4);
+  run('stopAutoMonitor()');
+  assert.equal(intervalCallbacks.size,0);
+  assert.equal(listeners.size,0);
+  assert.equal(run('state.metrics.nextCycleAt'),0);
+  await run(`refreshAllDetails(false,'visible')`);
+  assert.equal(run('scanCalls'),4);
+  run(`aoeReadiness=()=>({ready:false,total:1,loading:0,failures:1});`);
+  assert.equal(await run('aoeEnsureReady()'),true);
+  assert.equal(run('scanCalls'),4);
+  count++;console.log('PASS Optional auto monitoring can be stopped and exporting partial results does not restart scanning');
   console.log(`${count} regression groups passed`);
 }
 integration().catch(error => { console.error(error); process.exitCode = 1; });

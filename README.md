@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.5**
+Güncel sürüm: **V1.19.6**
+
+V1.19.6: Ön kağıt sayfa genişliğinde tek bir iki sütunlu tablodur. Hasta başına bir satır vardır: solda adı-soyadı ve oda no, sağda tamamen boş Yapılacaklar hücresi. Rejim/Konslar/Order/Görüntüleme alt başlıkları ve üçer boş satır kaldırılmıştır. Klinik sırası GC1 → Gastro/Onko → GC2 → GC3 → Acil GC olarak korunur. Sayfa dolduğunda tablo başlığı tekrarlanarak devam eder.
 
 V1.19.5: Word/Google Docs çıktılarının başına iki sütunlu, çizgili tablo biçiminde ön kağıt eklenir. Tabloda hasta adı-soyadı ve oda solda, Yapılacaklar alanı sağdadır; tablo başlığı devam eden sütunlarda tekrarlanır. Rejim, Konslar, Order ve Görüntüleme başlıklarının her birinin altında üç boş satır bulunur. Hasta sayısına sabit sınır uygulanmaz; sayfaya sığan kadar hasta, sol sütundan sağa doğru yerleşir. Ön kağıt bittiğinde ayrıntılı vizit yeni sayfada başlar. Klinik sırası korunur; ön kağıttaki yazı alanları boş bırakılır.
 

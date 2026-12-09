@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.1**
+Güncel sürüm: **V1.19.2**
+
+V1.19.2: Panel ve vizit çıktılarında klinikler Genel Cerrahi 1 → Gastroenterolojik ve Onkolojik Cerrahi → Genel Cerrahi 2 → Genel Cerrahi 3 → Acil Genel Cerrahi Servisi sırasındadır. Diğer klinikler bunların ardından gelir. Tek taramadan sonra durma düzeltmesi korunur.
 
 V1.19.1: Açılışta yalnız bir tarama yapılır; başarısız bölümler bir kez tekrar denenir ve tarama durur. Otomatik izleme varsayılan olarak kapalıdır; Araçlar menüsünden isteğe bağlı açılıp kapatılır. Tarama sürerken Yenile'ye tekrar basmak yeni bir tam tarama kuyruğa almaz. Tamamlanan taramadaki eksikler nedeniyle Word/Google Docs indirme veya Replasman sekmesine geçiş bütün hastaları yeniden taramaz. Yeni tarama için Yenile kullanılabilir. V1.19'daki görünüm ve son 45 gün sınırı korunur; ayrı Anestezi bölümü yoktur.
 

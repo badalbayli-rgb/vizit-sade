@@ -185,11 +185,19 @@ test('Consultation displays select the latest ten after applying admission and d
   assert.equal(run('latestConsults(patient.consults).length'), 10);
   assert.equal(JSON.stringify(context.patient.consults), before);
 });
-test('Clinic order adds GC6 in second place and preserves remaining priorities', () => {
-  const names = ['Acil Genel Cerrahi', 'Genel Cerrahi 6', 'Genel Cerrahi 1', 'Genel Cerrahi 2',
-    'Gastroenterolojik ve Onkolojik Cerrahi', 'Genel Cerrahi 3', 'Genel Cerrahi 4', 'Diğer Klinik', 'Yoğun Bakım'];
+test('Clinic order uses GC1, gastro/onco, GC2, GC3, emergency, then other clinics', () => {
+  const names = ['Genel Cerrahi 1', 'Gastroenterolojik ve Onkolojik Cerrahi', 'Genel Cerrahi 2',
+    'Genel Cerrahi 3', 'Acil Genel Cerrahi', 'Genel Cerrahi 6', 'Genel Cerrahi 4', 'Diğer Klinik', 'Yoğun Bakım'];
   context.names = names;
   assert.equal(run('JSON.stringify(names.slice().reverse().sort((a,b)=>aoeClinicPriority(a)-aoeClinicPriority(b)))'), JSON.stringify(names));
+});
+test('Panel and export group clinics in the requested order regardless of old saved order', () => {
+  context.names=['Genel Cerrahi Kliniği 1 (B Blok)','Gastro ve Onko Cerrahi',
+    'Genel Cerrahi Kliniği 2 (B Blok)','Genel Cerrahi Kliniği 3 (B Blok)','Acil Genel Cerrahi Servisi (B Blok)'];
+  run(`state.patients=names.map((birim,i)=>({key:String(i),birim,oda:String(10-i),adSoyad:'Test'})).reverse();
+    state.aoeClinicOrder=names.slice().reverse(); state.sortMode='fonet';state.fonetOrder=state.patients.map(displayKey);`);
+  assert.equal(run('sortPatientsForDisplay(state.patients).map(p=>p.key).join()'),'0,1,2,3,4');
+  assert.equal(run('aoeSortedPatients().map(p=>p.key).join()'),'0,1,2,3,4');
 });
 
 test('Historical blood orders and drainage appear in follow-up; clinical prose is separate', () => {

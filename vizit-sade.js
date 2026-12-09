@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.1";
+  const APP_VERSION = "1.19.2";
   /********************************************************************
-   * VİZİT SADE V1.19.1 KLİNİK PANEL
+   * VİZİT SADE V1.19.2 KLİNİK PANEL
+   * - V1.19.2: GC1, Gastro/Onkolojik, GC2, GC3, Acil GC klinik sırası.
    * - V1.19.1: İlk taramadan sonra durur; otomatik izleme yalnız elle açılır.
    * - V1.19: Laboratuvar ve tümör markerleri için son 45 gün sınırı.
    * - V1.18: İzotonik hacimleri ve sayfalı laboratuvar kabul geçmişi.
@@ -543,6 +544,11 @@
   }
 
   function sortPatientsForDisplay(list) {
+    return sortPatientsWithinClinic(list).sort((a, b) =>
+      aoeClinicPriority(aoeClinicName(a)) - aoeClinicPriority(aoeClinicName(b)));
+  }
+
+  function sortPatientsWithinClinic(list) {
     const base = list.slice();
     if (state.sortMode === "priority") return base.sort((a, b) => priorityScore(b) - priorityScore(a) || roomSort(a, b));
     if (state.sortMode === "room") return base.sort(roomSort);
@@ -6747,7 +6753,7 @@ ${consults || "-"}
 
   function aoeClinicName(p) {
     const raw = clean(p.birim || p.servis || p.klinik || "DİĞER KLİNİKLER");
-    return /gastroenteroloji(?:k)?\s*cerrahi|onkolojik\s*cerrahi|cerrahi\s*onkoloji/i.test(raw)
+    return /gastro.*(?:onko|cerrah)|onko(?:lojik|loji)?\s*cerrah|cerrah.*onko/.test(searchNorm(raw))
       ? "GASTROENTEROLOJİK VE ONKOLOJİK CERRAHİ" : raw;
   }
 
@@ -6758,11 +6764,11 @@ ${consults || "-"}
   function aoeClinicPriority(name) {
     const value = norm(name);
     if (/yoğun\s*bakım|yogun\s*bakim|\bybu\b/.test(value)) return 1000;
-    if (/acil.*genel\s*cerrahi|genel\s*cerrahi.*acil/.test(value)) return 0;
-    if (/gastroenteroloji(?:k)?.*onkolojik|gastroenteroloji(?:k)?\s*cerrahi|onkolojik\s*cerrahi|cerrahi\s*onkoloji/.test(value)) return 4;
+    if (/acil.*genel\s*cerrahi|genel\s*cerrahi.*acil/.test(value)) return 4;
+    if (/gastro.*(?:onko|cerrah)|onko(?:lojik|loji)?\s*cerrah|cerrah.*onko/.test(searchNorm(name))) return 1;
     if (/genel\s*cerrahi/.test(value)) {
       const no = Number(value.match(/(?:kliniği|klinigi|servisi|servis)?\s*([1-6])\b/)?.[1] || value.match(/\b([1-6])\b/)?.[1] || 0);
-      return ({ 6:1, 1:2, 2:3, 3:5, 4:6 })[no] ?? 7;
+      return ({ 1:0, 2:2, 3:3, 6:5, 4:6 })[no] ?? 7;
     }
     return 100;
   }
@@ -6785,7 +6791,7 @@ ${consults || "-"}
   }
 
   function aoeEffectiveClinicOrder() {
-    // Export sırası sabittir: Acil GC, GC 6, GC 1, GC 2, Gastro/Onkolojik, GC 3, GC 4,
+    // Export sırası sabittir: GC 1, Gastro/Onkolojik, GC 2, GC 3, Acil GC, GC 6, GC 4,
     // diğer klinikler ve en sonda yoğun bakım. Eski yerel özel sıra bunu bozamaz.
     return aoeDefaultClinicOrder();
   }

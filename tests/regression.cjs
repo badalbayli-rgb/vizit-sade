@@ -33,7 +33,8 @@ test('Front sheet has exactly two table columns, one row per patient and an empt
     assert.ok(output.indexOf('ÖRNEK HASTA 4')<output.indexOf('ÖRNEK HASTA 11'));
   }
   assert.equal((word.match(/<w:gridCol /g)||[]).length,2);
-  assert.ok(word.includes('<w:cols w:num="1"'));
+  assert.ok(word.includes('<w:cols w:num="2"'));
+  assert.ok(word.includes('w:trHeight w:val="700"'));
   for(const label of ['Rejim','Konslar','Order','Görüntüleme']) {
     assert.ok(!word.includes(label)); assert.ok(!html.includes(label));
   }
@@ -42,6 +43,18 @@ test('Front sheet has exactly two table columns, one row per patient and an empt
   assert.ok(word.includes('<w:insideH'));
   assert.ok(!/w:br w:type="(?:page|column)"/.test(word));
   assert.equal(run('aoeFrontSheetWord([])'), '');
+});
+test('Servisin Sesi headers use large first-page text, smaller running text and the Turkey issue date', () => {
+  const first=run('aoePaperHeaderWord(true)'),regular=run('aoePaperHeaderWord(false)');
+  for(const header of [first,regular]) {
+    assert.ok(header.includes('Servisin Sesi'));
+    assert.ok(header.includes('Sayı: 21.10.2026'));
+    assert.ok(!header.includes('VİZİT SADE'));
+  }
+  assert.ok(first.includes('w:sz w:val="76"'));
+  assert.ok(regular.includes('w:sz w:val="30"'));
+  assert.equal(run('aoePaperDate(Date.UTC(2026,11,9,22,30))'),'10.12.2026');
+  assert.ok(run('aoeFrontSheetWord(frontPatients)').includes('<w:titlePg/>'));
 });
 test('Infusion names retain volume and Oksapar units while metronidazole brands collapse', () => {
   for (const [name, expected] of [

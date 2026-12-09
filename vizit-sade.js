@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.6";
+  const APP_VERSION = "1.19.7";
   /********************************************************************
-   * VİZİT SADE V1.19.6 KLİNİK PANEL
+   * VİZİT SADE V1.19.7 KLİNİK PANEL
+   * - V1.19.7: Servisin Sesi başlığı, tarihli üstbilgi ve iki yarılı ön kağıt.
    * - V1.19.6: Ön kağıtta hasta başına tek satır, iki sütun ve boş yapılacaklar.
    * - V1.19.5: İki sütunlu, yazı alanları boş ön kağıt.
    * - V1.19.4: Gastrointestinal kanama sintigrafisi, bulgular ve yorum raporu.
@@ -6938,12 +6939,27 @@ ${consults || "-"}
     return [left.join(""), right.join("")];
   }
 
+  function aoePaperDate(nowMs = Date.now()) {
+    return new Date(nowMs).toLocaleDateString("tr-TR", { timeZone:"Europe/Istanbul", day:"2-digit", month:"2-digit", year:"numeric" });
+  }
+
+  function aoePaperHeaderWord(large = false) {
+    const title = aoeWordParagraph("Servisin Sesi", { size:large ? 38 : 15, bold:true, align:"center", after:40 });
+    const issue = aoeWordParagraph("Sayı: " + aoePaperDate(), { size:large ? 11 : 9, align:"center", after:80 });
+    return '<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      (title + issue).replace(/Tahoma/g, "Times New Roman") + '</w:hdr>';
+  }
+
+  function aoePaperHeaderReferences() {
+    return '<w:headerReference w:type="default" r:id="rIdPaperHeader"/><w:headerReference w:type="first" r:id="rIdPaperFirstHeader"/>';
+  }
+
   function aoeFrontSheetHtml(patients) {
     if (!patients.length) return "";
     const card = (p) => '<tr class="front-row"><td class="front-identity"><b>' +
       aoeEsc(p.adSoyad || "—") + '</b><br>Oda: ' + aoeEsc(p.oda || "—") +
       '</td><td class="front-tasks">&nbsp;</td></tr>';
-    return '<section class="front-page"><h1>ÖN KAĞIT</h1><div class="front-columns"><table class="front-patient">' +
+    return '<section class="front-page"><h1>Servisin Sesi</h1><div class="paper-issue">Sayı: ' + aoeEsc(aoePaperDate()) + '</div><div class="front-columns"><table class="front-patient">' +
       '<thead><tr><th>Hasta Adı Soyadı / Oda No</th><th>Yapılacaklar</th></tr></thead><tbody>' + patients.map(card).join("") + '</tbody></table></div></section>';
   }
 
@@ -6953,25 +6969,25 @@ ${consults || "-"}
     const blank = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="180" w:lineRule="exact"/></w:pPr><w:r><w:t xml:space="preserve"> </w:t></w:r></w:p>';
     const cell = (width, content) => '<w:tc><w:tcPr><w:tcW w:w="' + width +
       '" w:type="dxa"/><w:vAlign w:val="top"/><w:tcMar><w:top w:w="40" w:type="dxa"/><w:left w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tcMar></w:tcPr>' + content + '</w:tc>';
-    const row = (p) => '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="500" w:hRule="atLeast"/></w:trPr>' +
-      cell(4000, paragraph(p.adSoyad || "—", true) + paragraph("Oda: " + (p.oda || "—"))) +
-      cell(6772, blank) + '</w:tr>';
+    const row = (p) => '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="700" w:hRule="atLeast"/></w:trPr>' +
+      cell(1700, paragraph(p.adSoyad || "—", true) + paragraph("Oda: " + (p.oda || "—"))) +
+      cell(3326, blank) + '</w:tr>';
     const borders = ["top", "left", "bottom", "right", "insideH", "insideV"].map((edge) =>
       '<w:' + edge + ' w:val="single" w:sz="4" w:color="808080"/>').join("");
-    const table = '<w:tbl><w:tblPr><w:tblW w:w="10772" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
-      '<w:tblBorders>' + borders + '</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4000"/><w:gridCol w:w="6772"/></w:tblGrid>' +
-      '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + cell(4000, paragraph("Hasta Adı Soyadı / Oda No", true)) +
-      cell(6772, paragraph("Yapılacaklar", true)) + '</w:tr>' + patients.map(row).join("") + '</w:tbl>';
-    const content = aoeWordParagraph("ÖN KAĞIT", { size:13, bold:true, after:80 }) + table;
+    const table = '<w:tbl><w:tblPr><w:tblW w:w="5026" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
+      '<w:tblBorders>' + borders + '</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="1700"/><w:gridCol w:w="3326"/></w:tblGrid>' +
+      '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + cell(1700, paragraph("Hasta Adı Soyadı / Oda No", true)) +
+      cell(3326, paragraph("Yapılacaklar", true)) + '</w:tr>' + patients.map(row).join("") + '</w:tbl>';
+    const content = table;
     return content + '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>' +
-      '<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/>' +
-      '<w:pgMar w:top="567" w:right="567" w:bottom="567" w:left="567" w:header="0" w:footer="0"/>' +
-      '<w:cols w:num="1"/></w:sectPr></w:pPr></w:p>';
+      '<w:sectPr>' + aoePaperHeaderReferences() + '<w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/>' +
+      '<w:pgMar w:top="1843" w:right="567" w:bottom="567" w:left="567" w:header="400" w:footer="0"/>' +
+      '<w:cols w:num="2" w:space="720" w:sep="1"/><w:titlePg/></w:sectPr></w:pPr></w:p>';
   }
 
   function aoeDocumentHtml() {
     const columns = aoeSplitColumns(aoeSortedPatients());
-    return '<!doctype html><html><head><meta charset="utf-8"><title>Vizit Sade</title><style>' +
+    return '<!doctype html><html><head><meta charset="utf-8"><title>Servisin Sesi</title><style>' +
       '@page{size:A4;margin:18mm 14mm 17mm 14mm}' +
       'body{margin:0;color:#000;font-family:Tahoma,Arial,sans-serif;font-size:9pt;line-height:1.03}' +
       '.title{font-size:17pt;font-weight:bold;margin:0 0 6pt}' +
@@ -6990,11 +7006,11 @@ ${consults || "-"}
       '.labs{font-size:9pt}.imaging,.imaging *,.consult-item,.consult-item *{font-size:9pt}.patient b{font-weight:bold}' +
       '.section-gap{font-size:9pt;line-height:9pt;height:9pt}' +
       '.patient-gap{font-family:Tahoma,Arial,sans-serif;font-size:9pt;line-height:9pt;height:18pt}' +
-      '.front-page{break-after:page;page-break-after:always}.front-page h1{font-size:14pt}' +
-      '.front-columns{width:100%}' +
+      '.front-page{break-after:page;page-break-after:always}.front-page h1{font: bold 38pt "Times New Roman",serif;text-align:center;margin:0}.paper-issue{text-align:center;margin-bottom:12pt}' +
+      '.front-columns{column-count:2;column-gap:12pt;column-rule:1px solid #999;column-fill:balance}' +
       '.front-patient{width:100%;table-layout:fixed;border-collapse:collapse}.front-patient tr{break-inside:avoid;page-break-inside:avoid}' +
-      '.front-patient td,.front-patient th{border:1px solid #808080;vertical-align:top;text-align:left;padding:3pt;font-size:9pt}.front-row td{height:25pt}.front-identity{width:37%}.front-tasks{width:63%}' +
-      '</style></head><body>' + aoeFrontSheetHtml(aoeSortedPatients()) + '<div class="title">VİZİT SADE</div>' +
+      '.front-patient td,.front-patient th{border:1px solid #808080;vertical-align:top;text-align:left;padding:3pt;font-size:9pt}.front-row td{height:35pt}.front-identity{width:34%}.front-tasks{width:66%}' +
+      '</style></head><body>' + aoeFrontSheetHtml(aoeSortedPatients()) + '<div class="title">Servisin Sesi</div><div>Sayı: ' + aoeEsc(aoePaperDate()) + '</div>' +
       '<table class="columns"><tbody><tr><td>' + columns[0] + '</td><td>' + columns[1] +
       '</td></tr></tbody></table></body></html>';
   }
@@ -7293,15 +7309,18 @@ ${consults || "-"}
       lastClinic = key;
       orderedPatients += entry.missing ? aoeWordXmlColor(entry.previous.xml) : aoeWordPatient(entry.patient);
     });
-    const body = aoeFrontSheetWord(sortedPatients) + aoeWordParagraph("VİZİT SADE", { size:17, bold:true, after:120 }) + orderedPatients;
+    const body = aoeFrontSheetWord(sortedPatients) + orderedPatients;
     const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<w:document' + aoeWordNamespaceAttributes(state.aoePreviousWordNamespaces || {}) + '><w:body>' + body +
-      '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1843" w:right="1121" w:bottom="1535" w:left="1005" w:header="720" w:footer="0"/><w:cols w:num="2" w:space="720" w:sep="1"/></w:sectPr></w:body></w:document>';
+      '<w:document' + aoeWordNamespaceAttributes({ ...(state.aoePreviousWordNamespaces || {}), r:"http://schemas.openxmlformats.org/officeDocument/2006/relationships" }) + '><w:body>' + body +
+      '<w:sectPr>' + aoePaperHeaderReferences() + '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1843" w:right="1121" w:bottom="1535" w:left="1005" w:header="567" w:footer="0"/><w:cols w:num="2" w:space="720" w:sep="1"/></w:sectPr></w:body></w:document>';
     const manifestXml = '<?xml version="1.0" encoding="UTF-8"?><aoeData>' + aoeXml(JSON.stringify(aoeFixedManifest())) + '</aoeData>';
     return aoeZip({
-      '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+      '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>',
       '_rels/.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
       'word/document.xml':documentXml,
+      'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdPaperHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdPaperFirstHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/></Relationships>',
+      'word/header1.xml':aoePaperHeaderWord(false),
+      'word/header2.xml':aoePaperHeaderWord(true),
       'word/vizit-sade-data.xml':manifestXml
     });
   }

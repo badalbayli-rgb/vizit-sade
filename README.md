@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.6**
+Güncel sürüm: **V1.19.7**
+
+V1.19.7: Kağıtta Vizit Sade başlığı yerine ilk sayfada büyük **Servisin Sesi**, sonraki sayfalarda küçük Servisin Sesi üstbilgisi kullanılır. Altında `Sayı: GG.AA.YYYY` bulunur; tarih çıktı anında Europe/Istanbul saat diliminden hesaplanır. Ön kağıt ortadan ikiye bölünür; hasta/oda ve boş Yapılacaklar tablosu önce sol yarıdan aşağı, ardından sağ yarıdan devam eder. Satırlar genişletilmiştir. Mevcut klinik sırası korunur.
 
 V1.19.6: Ön kağıt sayfa genişliğinde tek bir iki sütunlu tablodur. Hasta başına bir satır vardır: solda adı-soyadı ve oda no, sağda tamamen boş Yapılacaklar hücresi. Rejim/Konslar/Order/Görüntüleme alt başlıkları ve üçer boş satır kaldırılmıştır. Klinik sırası GC1 → Gastro/Onko → GC2 → GC3 → Acil GC olarak korunur. Sayfa dolduğunda tablo başlığı tekrarlanarak devam eder.
 

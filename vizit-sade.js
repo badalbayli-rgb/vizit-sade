@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.2";
+  const APP_VERSION = "1.19.3";
   /********************************************************************
-   * VİZİT SADE V1.19.2 KLİNİK PANEL
+   * VİZİT SADE V1.19.3 KLİNİK PANEL
+   * - V1.19.3: Tüm radyoloji işlemleri Takip'te; kolanjiografi sonrası rapor.
    * - V1.19.2: GC1, Gastro/Onkolojik, GC2, GC3, Acil GC klinik sırası.
    * - V1.19.1: İlk taramadan sonra durur; otomatik izleme yalnız elle açılır.
    * - V1.19: Laboratuvar ve tümör markerleri için son 45 gün sınırı.
@@ -6317,7 +6318,7 @@ ${consults || "-"}
     if (/\b(?:doppler|rdus)\b/.test(value) ||
         /\byuzeyel\s+doku\b/.test(value) ||
         /\b(?:rektoskopi|sigm+o+id(?:o|eo|e)skopi)\b/.test(value) ||
-        aoeIsGallbladderDrainage(item)) return true;
+        aoeIsGallbladderDrainage(item) || aoeIsBiliaryProcedure(item)) return true;
     if (/\b(mrcp|ercp|eus|ptk)\b/.test(value) ||
         /\bpet\b.{0,8}\b(?:bt|ct)\b|\b(?:bt|ct)\b.{0,8}\bpet\b/.test(value) ||
         /\bdinamik\b.*\b(karaciger|pankreas)\b|\b(karaciger|pankreas)\b.*\bdinamik\b/.test(value) ||
@@ -6335,6 +6336,11 @@ ${consults || "-"}
     return /perkutan.*safra\s*kesesi.*drenaj|perkutan.*kolesistostomi/.test(name);
   }
 
+  function aoeIsBiliaryProcedure(item) {
+    const name = searchNorm(aoeImagingName(item));
+    return /perkutan.*(?:bili(?:y)?er.*drenaj|transhepatik.*kolanji(?:y)?ografi)/.test(name);
+  }
+
   function aoeRecentImaging(p) {
     return aoeAllRecentImaging(p).filter(aoeAllowedImaging);
   }
@@ -6349,9 +6355,14 @@ ${consults || "-"}
     const report = cleanMultiline(item?.reportText || item?.report || "");
     if (!report) return "";
     const name = searchNorm(aoeImagingName(item));
+    const cholangiography = /kolanji(?:y)?ografide\s*[:;：]?\s*(?:\*\*)?\s*/.exec(searchNorm(report));
+    if (cholangiography && (aoeIsBiliaryProcedure(item) || aoeIsGallbladderDrainage(item) ||
+      /ercp|endoskopik.*retrograd/.test(name))) {
+      return cleanMultiline(report.slice(cholangiography.index + cholangiography[0].length).replace(/\*\*/g, ""));
+    }
     // Drenaj ve dinamik pankreas raporunun sonuç dahil tamamını koru.
     // Kolanjiografi bulguları SONUÇ başlığından sonra da bulunabilir.
-    if (aoeIsGallbladderDrainage(item) || /pankreas/.test(name) && /dinamik/.test(name)) return report;
+    if (aoeIsGallbladderDrainage(item) || aoeIsBiliaryProcedure(item) || /pankreas/.test(name) && /dinamik/.test(name)) return report;
     const result = /\bSONU[\u00c7C]\s*:\s*/i;
     const match = result.exec(report);
     if (/\b(ercp|eus)\b/.test(name) || /endoskopik\s+(retrograd|ultrason)/.test(name)) {
@@ -6616,17 +6627,18 @@ ${consults || "-"}
       const value = clean(label), when = clean(date);
       if (!value) return;
       const stamp = parseTrDate(when);
-      if (group !== 0 && admission && (!stamp || stamp < admission)) return;
+      if (group !== 0 && group !== 1 && admission && (!stamp || stamp < admission)) return;
       const key = [group, norm(value), shortDate(when)].join("|");
       if (!events.some((x) => x.key === key)) events.push({ key, group, label:value, date:when });
     };
     aoeAllRecentImaging(p).forEach((item) => {
       const name = aoeImagingName(item);
+      if (name) add(1, name, item.date || item.reportDate || item.tarih || item.raporTarihi);
       if (aoeIsImageGuidedBiopsy(item)) {
         const report = cleanMultiline(item.reportText || item.report || "");
         const reportDate = item.reportDate || item.raporTarihi || "";
         if (report && parseTrDate(reportDate)) add(3, "Biyopsi", reportDate);
-      } else if (name) add(1, name, item.date || item.reportDate || item.tarih || item.raporTarihi);
+      }
     });
     (p.cultures || []).forEach((item) => add(2, item.name || "Kültür", item.date));
     aoeRecentConsults(p).forEach((item) => {
@@ -6645,7 +6657,7 @@ ${consults || "-"}
       const blood = aoeBloodPreparationLabel(item.text, item.amount);
       if (blood) add(4, blood, item.date);
     });
-    return aoeCollapseErcpBundle(events)
+    return events
       .sort((a, b) => (parseTrDate(b.date) || 0) - (parseTrDate(a.date) || 0) || a.group - b.group);
   }
 

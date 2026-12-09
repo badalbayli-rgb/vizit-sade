@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.2**
+Güncel sürüm: **V1.19.3**
+
+V1.19.3: Son 45 gündeki radyoloji işlemleri, son servis naklinden önce olsa da Takip'te tarih/ad olarak ayrı ayrı listelenir; ERCP bileşenleri tek satırda birleştirilmez. Perkütan bilier/biliyer drenaj görüntüleme raporlarına dahildir. Biliyer drenaj/kolanjiografi/ERCP raporunda `Kolanjiografide;` başlığı varsa yalnız başlıktan sonraki metin gösterilir; sonraki bulgular, drenaj işlemi ve öneriler korunur. Başlık yoksa mevcut rapor kuralı uygulanır.
 
 V1.19.2: Panel ve vizit çıktılarında klinikler Genel Cerrahi 1 → Gastroenterolojik ve Onkolojik Cerrahi → Genel Cerrahi 2 → Genel Cerrahi 3 → Acil Genel Cerrahi Servisi sırasındadır. Diğer klinikler bunların ardından gelir. Tek taramadan sonra durma düzeltmesi korunur.
 

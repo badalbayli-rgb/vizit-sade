@@ -106,13 +106,38 @@ test('Requested imaging names and existing imaging remain allowed', () => {
     context.item = {exam}; assert.equal(run('aoeAllowedImaging(item)'), false, exam);
   }
 });
-test('Drainage preserves cholangiography after SONUÇ and pancreatic CT preserves full report', () => {
+test('Drainage begins after cholangiography heading while pancreatic CT preserves full report', () => {
   const report = 'Bulgular\nSONUÇ:\nKolanjiografide;\nKoledok distalde oklüde izlendi.';
   for (const exam of ['Perkütan safra kesesi drenajı', 'BT pankreas dinamik kontrastlı']) {
-    context.item = {exam, reportText:report}; assert.equal(run('aoeImagingReport(item)'), report);
+    context.item = {exam, reportText:report};
+    assert.equal(run('aoeImagingReport(item)'), exam.includes('Pankreas') || exam.includes('pankreas') ? report : 'Koledok distalde oklüde izlendi.');
   }
   context.item = {exam:'Toraks BT', reportText:'Bulgular\nSONUÇ: özet'};
   assert.equal(run('aoeImagingReport(item)'), 'Bulgular');
+});
+test('Biliary drainage variants appear in imaging and preserve everything after the cholangiography heading', () => {
+  for (const exam of ['Perkütan bilier drenaj','Perkütan biliyer drenaj','Perkütan transhepatik kolanjiografi']) {
+    for(const heading of ['Kolanjiografide;','KOLANJİOGRAFİDE:','**Kolanjiografide;**','Kolanjiyografide;']) {
+      context.item={exam,reportText:'Teknik: Örnek teknik açıklama.\n'+heading+
+        '\nÖrnek safra yolu bulgusu.\nPerkütan biliyer drenaj işlemi:\n10F drenaj kateteri.\nÖneriler: Takip.'};
+      assert.equal(run('aoeAllowedImaging(item)'),true);
+      const output=run('aoeImagingReport(item)');
+      assert.ok(output.startsWith('Örnek safra yolu bulgusu.'));
+      assert.ok(output.includes('10F drenaj kateteri.'));
+      assert.ok(!output.includes('Teknik:'));
+    }
+  }
+});
+test('All radiology list entries remain separate in follow-up, including ERCP components before ward transfer', () => {
+  context.exams=['Endoskopik biliyer stend yerleştirilmesi','Endoskopik sfinkterotomi',
+    'Koledokdan balon veya basketle taş çıkarılması','Endoskopik retrograd kolanjio-pankreatografi',
+    'Perkütan bilier drenaj','Perkütan transhepatik kolanjiografi','Akciğer P.A.',
+    'Ayakta direkt batın grafisi (ADBG)','Perkütan asit, plevral effüzyon drenajı',
+    'MRG, Kolanjiyografi, kontrastsız','Tüm Abdomen US','BT, Abdomen - üst, kontrastlı',
+    'BT, Abdomen- alt Pelvis, kontrastlı'];
+  run(`patient={yatis:'20.10.2026',radiology:exams.map(exam=>({exam,date:'10.10.2026'}))};`);
+  assert.equal(run('aoeFollowEvents(patient).filter(x=>x.group===1).length'),context.exams.length);
+  assert.equal(run('aoeFollowEvents(patient).some(x=>x.label==="ERCP")'),false);
 });
 test('Blood counts, abbreviations, Turkish names, and unrelated words', () => {
   for (const [text, amount, expected] of [
@@ -234,6 +259,19 @@ test('HTML and Word put bold clinical heading above Order and outside Takip', ()
   }
   assert.ok(html.includes('<b>Klinik İzlem:</b>'));
   assert.match(xml, /<w:b\/>[^]*?Klinik İzlem:/);
+});
+test('HTML and Word show biliary findings after the heading and retain every procedure in follow-up', () => {
+  run(String.raw`patient={yatis:'20.10.2026',radiology:[
+    {exam:'Perkütan bilier drenaj',date:'10.10.2026',reportText:'Teknik: GIZLENECEK_TEKNIK\nKolanjiografide;\nKORUNACAK_BULGU\nPerkütan biliyer drenaj işlemi: KORUNACAK_ISLEM'},
+    {exam:'Endoskopik biliyer stend yerleştirilmesi',date:'10.10.2026'},
+    {exam:'Endoskopik sfinkterotomi',date:'10.10.2026'}]};`);
+  for(const output of [run('aoePatientHtml(patient)'),run('aoeWordPatient(patient)')]) {
+    assert.ok(!output.includes('GIZLENECEK_TEKNIK'));
+    assert.ok(output.includes('KORUNACAK_BULGU'));
+    assert.ok(output.includes('KORUNACAK_ISLEM'));
+    const follow=output.slice(output.indexOf('Takip:'),output.indexOf('Konsültasyonlar:'));
+    for(const name of ['Perkütan bilier drenaj','Endoskopik biliyer stend yerleştirilmesi','Endoskopik sfinkterotomi']) assert.ok(follow.includes(name));
+  }
 });
 test('HTML and Word exports retain pre-transfer consultation answers and follow-up entries', () => {
   context.patient = {yatis:'03.10.2026', admissionHistoryResolved:true, consults:[

@@ -128,6 +128,21 @@ test('Biliary drainage variants appear in imaging and preserve everything after 
     }
   }
 });
+test('GI bleeding scintigraphy includes both findings and interpretation without indication or technique', () => {
+  for(const exam of ['Gastrointestinal Kanama Çalışması (Tc-99m RBC)',
+    'Gastrointestinal kanama yerinin saptanması sintigrafisi','GİS Kanama Sintigrafisi']) {
+    for(const bold of ['', '**']) {
+      context.item={exam,reportText:'ENDİKASYON: Örnek endikasyon.\nTEKNİK: Örnek teknik.\n'+
+        bold+'BULGULAR'+bold+':\nÖrnek görüntüleme bulgusu.\n'+bold+'YORUM'+bold+':\nÖrnek rapor yorumu.'};
+      assert.equal(run('aoeAllowedImaging(item)'),true);
+      assert.equal(run('aoeImagingReport(item)'), 'BULGULAR:\nÖrnek görüntüleme bulgusu.\nYORUM:\nÖrnek rapor yorumu.');
+    }
+  }
+  context.item={exam:'Gastrointestinal Kanama Çalışması (Tc-99m RBC)',reportText:'TEKNİK: Örnek.\nYORUM: Örnek yorum.'};
+  assert.equal(run('aoeImagingReport(item)'),'YORUM: Örnek yorum.');
+  context.item.reportText='Başlık olmayan rapor';
+  assert.equal(run('aoeImagingReport(item)'),'Başlık olmayan rapor');
+});
 test('All radiology list entries remain separate in follow-up, including ERCP components before ward transfer', () => {
   context.exams=['Endoskopik biliyer stend yerleştirilmesi','Endoskopik sfinkterotomi',
     'Koledokdan balon veya basketle taş çıkarılması','Endoskopik retrograd kolanjio-pankreatografi',
@@ -271,6 +286,19 @@ test('HTML and Word show biliary findings after the heading and retain every pro
     assert.ok(output.includes('KORUNACAK_ISLEM'));
     const follow=output.slice(output.indexOf('Takip:'),output.indexOf('Konsültasyonlar:'));
     for(const name of ['Perkütan bilier drenaj','Endoskopik biliyer stend yerleştirilmesi','Endoskopik sfinkterotomi']) assert.ok(follow.includes(name));
+  }
+});
+test('GI bleeding study appears in follow-up and its full findings and interpretation reach HTML and Word', () => {
+  context.patient={radiology:[{exam:'Gastrointestinal Kanama Çalışması (Tc-99m RBC)',date:'20.10.2026',
+    reportText:'TEKNİK: TEKNIK_ALINMAYACAK\nBULGULAR:\nBULGU_KORUNACAK\nYORUM:\nYORUM_KORUNACAK'}]};
+  for(const output of [run('aoePatientHtml(patient)'),run('aoeWordPatient(patient)')]) {
+    const follow=output.slice(output.indexOf('Takip:'),output.indexOf('Konsültasyonlar:'));
+    assert.ok(follow.includes('Gastrointestinal Kanama Çalışması (Tc-99m RBC)'));
+    assert.ok(follow.includes('20.10'));
+    const report=output.slice(output.indexOf('Görüntüleme:'));
+    assert.ok(report.includes('BULGU_KORUNACAK'));
+    assert.ok(report.includes('YORUM_KORUNACAK'));
+    assert.ok(!report.includes('TEKNIK_ALINMAYACAK'));
   }
 });
 test('HTML and Word exports retain pre-transfer consultation answers and follow-up entries', () => {

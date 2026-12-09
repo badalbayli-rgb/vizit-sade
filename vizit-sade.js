@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.3";
+  const APP_VERSION = "1.19.4";
   /********************************************************************
-   * VİZİT SADE V1.19.3 KLİNİK PANEL
+   * VİZİT SADE V1.19.4 KLİNİK PANEL
+   * - V1.19.4: Gastrointestinal kanama sintigrafisi, bulgular ve yorum raporu.
    * - V1.19.3: Tüm radyoloji işlemleri Takip'te; kolanjiografi sonrası rapor.
    * - V1.19.2: GC1, Gastro/Onkolojik, GC2, GC3, Acil GC klinik sırası.
    * - V1.19.1: İlk taramadan sonra durur; otomatik izleme yalnız elle açılır.
@@ -6318,7 +6319,7 @@ ${consults || "-"}
     if (/\b(?:doppler|rdus)\b/.test(value) ||
         /\byuzeyel\s+doku\b/.test(value) ||
         /\b(?:rektoskopi|sigm+o+id(?:o|eo|e)skopi)\b/.test(value) ||
-        aoeIsGallbladderDrainage(item) || aoeIsBiliaryProcedure(item)) return true;
+        aoeIsGallbladderDrainage(item) || aoeIsBiliaryProcedure(item) || aoeIsGiBleedingStudy(item)) return true;
     if (/\b(mrcp|ercp|eus|ptk)\b/.test(value) ||
         /\bpet\b.{0,8}\b(?:bt|ct)\b|\b(?:bt|ct)\b.{0,8}\bpet\b/.test(value) ||
         /\bdinamik\b.*\b(karaciger|pankreas)\b|\b(karaciger|pankreas)\b.*\bdinamik\b/.test(value) ||
@@ -6341,6 +6342,11 @@ ${consults || "-"}
     return /perkutan.*(?:bili(?:y)?er.*drenaj|transhepatik.*kolanji(?:y)?ografi)/.test(name);
   }
 
+  function aoeIsGiBleedingStudy(item) {
+    const name = searchNorm(aoeImagingName(item));
+    return /(?:gastro\s*intestinal|\bgis\b).*kanama.*(?:calisma|sintigraf)|kanama.*(?:sintigraf|tc.?99.*rbc)/.test(name);
+  }
+
   function aoeRecentImaging(p) {
     return aoeAllRecentImaging(p).filter(aoeAllowedImaging);
   }
@@ -6355,6 +6361,10 @@ ${consults || "-"}
     const report = cleanMultiline(item?.reportText || item?.report || "");
     if (!report) return "";
     const name = searchNorm(aoeImagingName(item));
+    if (aoeIsGiBleedingStudy(item)) {
+      const section = /(?:^|\n)\s*(?:\*\*)?(?:bulgular|yorum)(?:\*\*)?\s*[:：]/.exec(searchNorm(report));
+      return cleanMultiline((section ? report.slice(section.index) : report).replace(/\*\*/g, ""));
+    }
     const cholangiography = /kolanji(?:y)?ografide\s*[:;：]?\s*(?:\*\*)?\s*/.exec(searchNorm(report));
     if (cholangiography && (aoeIsBiliaryProcedure(item) || aoeIsGallbladderDrainage(item) ||
       /ercp|endoskopik.*retrograd/.test(name))) {

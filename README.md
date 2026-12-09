@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.3**
+Güncel sürüm: **V1.19.4**
+
+V1.19.4: Gastrointestinal Kanama Çalışması (Tc-99m RBC) / gastrointestinal kanama sintigrafisi Görüntüleme'ye dahildir. Rapor BULGULAR başlığından itibaren, YORUM bölümü de korunarak gösterilir; önceki endikasyon/teknik açıklamalar alınmaz. BULGULAR yoksa YORUM, iki başlık da yoksa mevcut tam rapor gösterilir. Tetkik Takip'te tarih/ad ile ayrıca listelenir.
 
 V1.19.3: Son 45 gündeki radyoloji işlemleri, son servis naklinden önce olsa da Takip'te tarih/ad olarak ayrı ayrı listelenir; ERCP bileşenleri tek satırda birleştirilmez. Perkütan bilier/biliyer drenaj görüntüleme raporlarına dahildir. Biliyer drenaj/kolanjiografi/ERCP raporunda `Kolanjiografide;` başlığı varsa yalnız başlıktan sonraki metin gösterilir; sonraki bulgular, drenaj işlemi ve öneriler korunur. Başlık yoksa mevcut rapor kuralı uygulanır.
 

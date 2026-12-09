@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.9";
+  const APP_VERSION = "1.19.10";
   /********************************************************************
-   * VİZİT SADE V1.19.9 KLİNİK PANEL
+   * VİZİT SADE V1.19.10 KLİNİK PANEL
+   * - V1.19.10: INR laboratuvar eşleştirmesi, kart ve vizit tablosu satırı.
    * - V1.19.9: İlk sayfa 38 punto; sonraki sayfalarda başlık 13 punto.
    * - V1.19.8: Yalnız üstbilgide Batın Bülteni gazete künyesi.
    * - V1.19.7: Servisin Sesi başlığı, tarihli üstbilgi ve iki yarılı ön kağıt.
@@ -2138,6 +2139,7 @@
   function normalizeLabName(name) {
     const s = clean(name);
     const n = s.toLocaleLowerCase("tr-TR");
+    if (/\binr\b|international\s+normali[sz]ed\s+ratio|uluslararasi\s+normali[sz]e.*oran/.test(searchNorm(s))) return "INR";
     if (/\bca[\s.\-–]*19[\s.\-–]*9\b|karbonhidrat\s*antijen.*19/i.test(n)) return "CA199";
     if (/\bca[\s.\-–]*125\b|kanser\s*antijen.*125/i.test(n)) return "CA125";
     if (/\bca[\s.\-–]*15[\s.\-–]*3\b|kanser\s*antijen.*15/i.test(n)) return "CA153";
@@ -2384,6 +2386,7 @@
     return [
       `WBC:${val("WBC")}`,
       `Hb:${val("Hb")}`,
+      `INR:${val("INR")}`,
       `Kre:${val("Kre")}`,
       `CRP:${val("CRP")}`,
       `PCT:${val("PCT")}`,
@@ -2397,7 +2400,7 @@
   }
 
   function relevantLabDate(labs) {
-    const keys = ["WBC", "Hb", "PLT", "Kre", "Alb", "AST", "ALT", "ALP", "GGT", "Tbil", "Dbil", "CRP", "PCT", "Amilaz", "Lipaz", "Na", "K", "P", "Ca", "CaCorr", "Mg"];
+    const keys = ["WBC", "Hb", "PLT", "INR", "Kre", "Alb", "AST", "ALT", "ALP", "GGT", "Tbil", "Dbil", "CRP", "PCT", "Amilaz", "Lipaz", "Na", "K", "P", "Ca", "CaCorr", "Mg"];
     const latest = keys
       .flatMap((key) => labs?.[key] || [])
       .filter((x) => x?.date)
@@ -2424,7 +2427,7 @@
   }
 
   const VISIT_LAB_ROWS = [
-    "WBC", "Hb", "PLT", "Kre", "Alb", "AST", "ALT", "ALP", "GGT",
+    "WBC", "Hb", "PLT", "INR", "Kre", "Alb", "AST", "ALT", "ALP", "GGT",
     "Tbil", "Dbil", "Glu", "Amilaz", "Lipaz",
     "CRP", "PCT"
   ];
@@ -2433,6 +2436,7 @@
     WBC: "WBC",
     Hb: "Hb",
     PLT: "PLT",
+    INR: "INR",
     Kre: "Kre",
     Alb: "Alb",
     AST: "AST",
@@ -2592,6 +2596,7 @@
       `wbc:${labSeries(labs, "WBC", max) || "-"}`,
       `hb:${labSeries(labs, "Hb", max) || "-"}`,
       `plt:${labSeries(labs, "PLT", max) || "-"}`,
+      `INR:${labSeries(labs, "INR", max) || "-"}`,
       `kre:${labSeries(labs, "Kre", max) || "-"}`,
       `alb:${labSeries(labs, "Alb", max) || "-"}`,
       `AST-ALT:${pairLabSeries(labs, "AST", "ALT", max) || "-"}`,
@@ -2873,6 +2878,7 @@
       one("WBC", "WBC"),
       one("Hb", "Hb", (v) => v && v < 12),
       one("PLT", "Plt"),
+      one("INR", "INR"),
       one("Kre", "Kre", (v) => v && v > 1.3),
       one("CRP", "CRP", (v) => v && v > 5),
       one("PCT", "PCT", (v) => v && v > 0.5),
@@ -4672,7 +4678,7 @@ ${consults || "-"}
   }
 
   function latestLabDetail(labs = {}) {
-    const keys = ["WBC", "Hb", "PLT", "Kre", "CRP", "PCT", "Glu", "Na", "K", "P", "Ca", "Mg", "AST", "ALT", "ALP", "GGT", "Tbil", "Dbil"];
+    const keys = ["WBC", "Hb", "PLT", "INR", "Kre", "CRP", "PCT", "Glu", "Na", "K", "P", "Ca", "Mg", "AST", "ALT", "ALP", "GGT", "Tbil", "Dbil"];
     return keys
       .map((key) => {
         const item = labs?.[key]?.[0];
@@ -5232,6 +5238,7 @@ ${consults || "-"}
       one("WBC", "WBC"),
       one("Hb", "Hb", (v) => v && v < 12),
       one("PLT", "Plt"),
+      one("INR", "INR"),
       one("Kre", "Kre", (v) => v && v > 1.3),
       one("CRP", "CRP", (v) => v && v > 5),
       one("PCT", "PCT", (v) => v && v > 0.5),

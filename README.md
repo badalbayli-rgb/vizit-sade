@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.9**
+Güncel sürüm: **V1.19.10**
+
+V1.19.10: INR, İNR ve PT (INR) gibi laboratuvar adları tanınır. Hasta kartında ve Word/HTML laboratuvar tablosunda INR ayrı satır olarak gösterilir; mevcut tarihli sonuçlar ve son 45 gün sınırı korunur. Sonuç yoksa boş değer göstergesi kullanılır.
 
 V1.19.9: BATIN BÜLTENİ başlığı yalnız ilk sayfada 38 punto, sonraki sayfaların üstbilgisinde 13 puntodur.
 

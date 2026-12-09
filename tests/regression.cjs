@@ -17,6 +17,21 @@ const run = code => vm.runInContext(code, context);
 const originalApiJson = run('apiJson');
 let count = 0;
 function test(name, fn) { fn(); count++; console.log('PASS ' + name); }
+test('INR aliases are collected and dated values reach patient cards and HTML/Word lab tables', () => {
+  for(const name of ['INR','İNR','PT (INR)','INR (Koagülasyon)','International Normalized Ratio']) {
+    context.labName=name;assert.equal(run('normalizeLabName(labName)'),'INR');
+  }
+  assert.equal(run('normalizeLabName("Protrombin zamanı (saniye)")'),'');
+  run(`labs=summarizeLabs([{tetkikAdi:'PT (INR)',sonuc:'1.24',sonucTarihi:'19.10.2026'},
+    {tetkikAdi:'INR',sonuc:'1,08',sonucTarihi:'20.10.2026'}]).labs;`);
+  assert.equal(context.labs.INR[0].value,'1,08');
+  assert.equal(context.labs.INR[0].date,'20.10.2026');
+  for(const output of [run('visitLabTableHtml(labs)'),run('aoeWordLabTable(labs)'),
+    run('labTilesHtml(labs)'),run('labTilesHtmlV16(labs,{})')]) {
+    assert.ok(output.includes('INR'));assert.ok(output.includes('1,08'));
+  }
+  assert.ok(run('aoeWordLabTable({WBC:[{value:"7",date:"20.10.2026",primaryLab:true}]})').includes('INR'));
+});
 test('Front sheet has exactly two table columns, one row per patient and an empty task cell', () => {
   context.frontPatients=Array.from({length:11},(_,i)=>({adSoyad:'ÖRNEK HASTA '+(i+1),oda:String(5301+i)}));
   context.frontPatients[0].adSoyad='ÖRNEK & TEST <AD>';

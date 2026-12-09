@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.10**
+Güncel sürüm: **V1.19.11**
+
+V1.19.11: Word/Google Docs ve HTML vizit çıktılarındaki ayrı Tanı ve Plan satırları kaldırıldı. Operasyon, klinik izlem ve diğer bölümler korunur.
 
 V1.19.10: INR, İNR ve PT (INR) gibi laboratuvar adları tanınır. Hasta kartında ve Word/HTML laboratuvar tablosunda INR ayrı satır olarak gösterilir; mevcut tarihli sonuçlar ve son 45 gün sınırı korunur. Sonuç yoksa boş değer göstergesi kullanılır.
 

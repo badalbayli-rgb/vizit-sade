@@ -333,6 +333,17 @@ test('HTML and Word put bold clinical heading above Order and outside Takip', ()
   assert.ok(html.includes('<b>Klinik İzlem:</b>'));
   assert.match(xml, /<w:b\/>[^]*?Klinik İzlem:/);
 });
+test('Visit exports omit diagnosis and plan fields while preserving operation', () => {
+  const oldLiveFixed=run('aoeLiveFixed');
+  run(`aoeLiveFixed=p=>({name:'TEST',diagnosis:'TANI_ALANI_KALDIRILDI',plan:'PLAN_ALANI_KALDIRILDI',operation:'KORUNAN_OPERASYON'});`);
+  context.patient={hastaId:222};
+  for(const output of [run('aoePatientHtml(patient)'),run('aoeWordPatient(patient)')]) {
+    assert.ok(!output.includes('TANI:'));assert.ok(!output.includes('PLAN:'));
+    assert.ok(!output.includes('TANI_ALANI_KALDIRILDI'));assert.ok(!output.includes('PLAN_ALANI_KALDIRILDI'));
+    assert.ok(output.includes('KORUNAN_OPERASYON'));
+  }
+  context.aoeLiveFixed=oldLiveFixed;
+});
 test('HTML and Word show biliary findings after the heading and retain every procedure in follow-up', () => {
   run(String.raw`patient={yatis:'20.10.2026',radiology:[
     {exam:'Perkütan bilier drenaj',date:'10.10.2026',reportText:'Teknik: GIZLENECEK_TEKNIK\nKolanjiografide;\nKORUNACAK_BULGU\nPerkütan biliyer drenaj işlemi: KORUNACAK_ISLEM'},

@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.10";
+  const APP_VERSION = "1.19.11";
   /********************************************************************
-   * VİZİT SADE V1.19.10 KLİNİK PANEL
+   * VİZİT SADE V1.19.11 KLİNİK PANEL
+   * - V1.19.11: Vizit çıktısından Tanı ve Plan alanları kaldırıldı.
    * - V1.19.10: INR laboratuvar eşleştirmesi, kart ve vizit tablosu satırı.
    * - V1.19.9: İlk sayfa 38 punto; sonraki sayfalarda başlık 13 punto.
    * - V1.19.8: Yalnız üstbilgide Batın Bülteni gazete künyesi.
@@ -6904,9 +6905,7 @@ ${consults || "-"}
       ? visitLabTableHtml(p.labs || {}, latestVitalLine(p.vitals || [], p)) : "";
     return '<section class="patient">' +
       '<div class="patient-title">' + aoeEsc(title) + '</div><div class="section-gap">&nbsp;</div>' +
-      '<div class="major-field"><b>TANI:</b> ' + aoeEsc(fixed.diagnosis || "") + '</div>' +
       '<div class="major-field"><b>OP:</b> ' + aoeEsc(fixed.operation || "—") + '</div>' +
-      '<div class="major-field"><b>PLAN:</b> ' + aoeEsc(fixed.plan || "—") + '</div>' +
       '<div class="date-regime-field"><b>' + aoeEsc(aoePostopRegime(p, surgery, diet)) + '</b></div>' +
       '<div class="date-regime-field"><b>Yatış Tarihi:</b> ' + aoeEsc(fixed.admission || "—") + '</div>' +
       '<div class="date-regime-field"><b>Op Tarihi:</b> ' + aoeEsc(fixed.surgeryDate || "—") + '</div>' +
@@ -7162,9 +7161,7 @@ ${consults || "-"}
     const paragraphs = [
       aoeWordParagraph(title, { size:15, bold:true, keep:true }),
       aoeWordParagraph("", { size:9 }),
-      aoeWordParagraph("TANI: " + (fixed.diagnosis || ""), { size:11, bold:true }),
       aoeWordParagraph("OP: " + (fixed.operation || "—"), { size:11, bold:true }),
-      aoeWordParagraph("PLAN: " + (fixed.plan || "—"), { size:11, bold:true }),
       aoeWordParagraph(aoePostopRegime(p, surgery, diet), { size:10, bold:true }),
       aoeWordParagraph("Yatış Tarihi: " + (fixed.admission || "—"), { size:10, bold:true }),
       aoeWordParagraph("Op Tarihi: " + (fixed.surgeryDate || "—"), { size:10, bold:true }),

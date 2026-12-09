@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.12**
+Güncel sürüm: **V1.19.13**
+
+V1.19.13: `MRG, Kolanjiyografi, kontrastsız` dahil MR/MRG/MRI kolanjiografi, kolanjiyografi ve kolanjografi adları Görüntüleme bölümüne dahil edilir. Raporları ilk 12 kayıt dışında olsa da alınır; Word ve HTML çıktısında gösterilir. Diğer görüntülemelerdeki kalın yazı kuralı ve 45 gün sınırı korunur.
 
 V1.19.12: Sağ üstte Replasman yanında **Order** menüsü eklendi. Hastalar mevcut klinik sırasıyla, aktif ilaç orderlarının tamamı ve doz/kullanım bilgileriyle listelenir; **Enox ve Oksapar kırmızı** gösterilir. Menü mevcut tarama verisini kullanır ve yeni tarama veya order işlemi başlatmaz. `Kolanjiografide;` başlığı bulunan raporlarda normal yazılmış bulgular da korunur; görüntüleme çıktısında başlıktan sonraki bölüm gösterilir. Diğer görüntülemelerin yalnız kalın metin alma davranışı korunur. Önceden yalnız başlıkları alınmış biliyer raporlar sonraki veri toplamada yeniden okunur.
 

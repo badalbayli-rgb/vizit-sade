@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.12";
+  const APP_VERSION = "1.19.13";
   /********************************************************************
-   * VİZİT SADE V1.19.12 KLİNİK PANEL
+   * VİZİT SADE V1.19.13 KLİNİK PANEL
+   * - V1.19.13: MRG/MR kolanjiyografi raporlarını Görüntüleme'ye dahil et.
    * - V1.19.12: Kültür üremeleri, kolanjiografi normal metin bulguları ve Order menüsü.
    * - V1.19.11: Vizit çıktısından Tanı ve Plan alanları kaldırıldı.
    * - V1.19.10: INR laboratuvar eşleştirmesi, kart ve vizit tablosu satırı.
@@ -6419,7 +6420,7 @@ ${consults || "-"}
         /\bdinamik\b.*\b(karaciger|pankreas)\b|\b(karaciger|pankreas)\b.*\bdinamik\b/.test(value) ||
         /\b(ozefagoskopi|ozofagoskopi|kolonoskopi)\b/.test(value) ||
         /endoskopik\s+(retrograd|ultrason)/.test(value) ||
-        /mr\s+kolanji/.test(value) || /perkutan\s+transhepatik/.test(value)) return true;
+        /\bmr(?:g|i)?\b[\s,;:()/-]*kolanj(?:i(?:y)?)?ografi\b/.test(value) || /perkutan\s+transhepatik/.test(value)) return true;
     const isBt = /\bbt\b/.test(value);
     if (isBt && (/\bboyun\b.*\bkontrastli\b|\bkontrastli\b.*\bboyun\b/.test(value) || /\btoraks\b/.test(value) ||
       (/\babdomen\b/.test(value) && /\b(alt|ust|tum|total)\b/.test(value)))) return true;

@@ -211,7 +211,9 @@ test('Requested imaging names and existing imaging remain allowed', () => {
     'Perkütan safra kesesi drenajı', 'Perkütan kolesistostomi', 'BT Pankreas dinamik kontrastlı',
     'Rektoskopi', 'Sigmoidoskopi', 'Sigmoideoskopi', 'Sigmmoideskopi', 'Karotis renkli Doppler US',
     'Alt ekstremite venöz RDUS', 'Hepatobilier USG', 'Hepatobiliyer ultrasonografi', 'Hepatobiliyer US',
-    'Toraks BT', 'Alt abdomen BT', 'MRCP', 'ERCP', 'EUS', 'PTK', 'Kolonoskopi']) {
+    'Toraks BT', 'Alt abdomen BT', 'MRCP', 'ERCP', 'EUS', 'PTK', 'Kolonoskopi',
+    'MRG, Kolanjiyografi, kontrastsız', 'MRG Kolanjiografi', 'MR Kolanjiyografi',
+    'MR Kolanjografi', 'MRI, Kolanjiyografi, kontrastlı']) {
     context.item = {exam}; assert.equal(run('aoeAllowedImaging(item)'), true, exam);
   }
   for (const exam of ['Boyun BT kontrastsız', 'PA akciğer grafisi', 'Beyin BT']) {
@@ -421,6 +423,15 @@ test('HTML and Word show biliary findings after the heading and retain every pro
     for(const name of ['Perkütan bilier drenaj','Endoskopik biliyer stend yerleştirilmesi','Endoskopik sfinkterotomi']) assert.ok(follow.includes(name));
   }
 });
+test('MRG cholangiography report appears in imaging in HTML and Word', () => {
+  context.patient={radiology:[{exam:'MRG, Kolanjiyografi, kontrastsız',date:'20.10.2026',reportText:'SENTETIK_KALIN_MR_BULGUSU'}]};
+  for(const output of [run('aoePatientHtml(patient)'),run('aoeWordPatient(patient)')]) {
+    const imaging=output.slice(output.indexOf('Görüntüleme:'));
+    assert.ok(imaging.includes('MRG, Kolanjiyografi, kontrastsız'));
+    assert.ok(imaging.includes('SENTETIK_KALIN_MR_BULGUSU'));
+  }
+});
+
 test('GI bleeding study appears in follow-up and its full findings and interpretation reach HTML and Word', () => {
   context.patient={radiology:[{exam:'Gastrointestinal Kanama Çalışması (Tc-99m RBC)',date:'20.10.2026',
     reportText:'TEKNİK: TEKNIK_ALINMAYACAK\nBULGULAR:\nBULGU_KORUNACAK\nYORUM:\nYORUM_KORUNACAK'}]};

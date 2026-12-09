@@ -17,6 +17,29 @@ const run = code => vm.runInContext(code, context);
 const originalApiJson = run('apiJson');
 let count = 0;
 function test(name, fn) { fn(); count++; console.log('PASS ' + name); }
+test('Front sheet preserves patient order, escapes identities and reserves three empty lines per task without fixed patient limits', () => {
+  context.frontPatients=Array.from({length:11},(_,i)=>({adSoyad:'ÖRNEK HASTA '+(i+1),oda:String(5301+i)}));
+  context.frontPatients[0].adSoyad='ÖRNEK & TEST <AD>';
+  const html=run('aoeFrontSheetHtml(frontPatients)'),word=run('aoeFrontSheetWord(frontPatients)');
+  assert.equal((html.match(/class="front-row"/g)||[]).length,11);
+  assert.equal((word.match(/<w:cantSplit\/>/g)||[]).length,11);
+  assert.equal((html.match(/class="front-blank"/g)||[]).length,11*4*3);
+  const cells=word.match(/<w:tc>[\s\S]*?<\/w:tc>/g)||[];
+  cells.slice(2).filter((_,i)=>i%2===1).forEach(cell=>{
+    for(const label of ['Rejim','Konslar','Order','Görüntüleme']) assert.ok(cell.includes(label));
+    assert.equal((cell.match(/w:lineRule="exact"/g)||[]).length,12);
+  });
+  for(const output of [html,word]) {
+    assert.ok(output.includes('ÖRNEK &amp; TEST &lt;AD&gt;'));
+    assert.ok(output.indexOf('ÖRNEK HASTA 4')<output.indexOf('ÖRNEK HASTA 11'));
+  }
+  assert.ok(word.includes('<w:cols w:num="2"'));
+  assert.ok(word.includes('<w:tblHeader/>'));
+  assert.ok(word.includes('<w:insideV'));
+  assert.ok(word.includes('<w:insideH'));
+  assert.ok(!/w:br w:type="(?:page|column)"/.test(word));
+  assert.equal(run('aoeFrontSheetWord([])'), '');
+});
 test('Infusion names retain volume and Oksapar units while metronidazole brands collapse', () => {
   for (const [name, expected] of [
     ['TURKFLEKS DENGELİ ELEKTROLİT 1000 ML SOLÜSYONU PVC (SETSİZ)', 'DENGELİ 1000'],

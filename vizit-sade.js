@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.4";
+  const APP_VERSION = "1.19.5";
   /********************************************************************
-   * VİZİT SADE V1.19.4 KLİNİK PANEL
+   * VİZİT SADE V1.19.5 KLİNİK PANEL
+   * - V1.19.5: İki sütunlu, yazı alanları boş ön kağıt.
    * - V1.19.4: Gastrointestinal kanama sintigrafisi, bulgular ve yorum raporu.
    * - V1.19.3: Tüm radyoloji işlemleri Takip'te; kolanjiografi sonrası rapor.
    * - V1.19.2: GC1, Gastro/Onkolojik, GC2, GC3, Acil GC klinik sırası.
@@ -6936,6 +6937,41 @@ ${consults || "-"}
     return [left.join(""), right.join("")];
   }
 
+  function aoeFrontSheetHtml(patients) {
+    if (!patients.length) return "";
+    const card = (p) => '<tr class="front-row"><td class="front-identity"><b>' +
+      aoeEsc(p.adSoyad || "—") + '</b><br>Oda: ' + aoeEsc(p.oda || "—") +
+      '</td><td class="front-tasks">' +
+      ["Rejim", "Konslar", "Order", "Görüntüleme"].map((label) =>
+        '<div class="front-label">' + label + '</div>' + '<div class="front-blank">&nbsp;</div>'.repeat(3)
+      ).join("") + '</td></tr>';
+    return '<section class="front-page"><h1>ÖN KAĞIT</h1><div class="front-columns"><table class="front-patient">' +
+      '<thead><tr><th>Hasta Adı Soyadı / Oda No</th><th>Yapılacaklar</th></tr></thead><tbody>' + patients.map(card).join("") + '</tbody></table></div></section>';
+  }
+
+  function aoeFrontSheetWord(patients) {
+    if (!patients.length) return "";
+    const paragraph = (text, bold = false) => aoeWordParagraph(text, { size:9, bold });
+    const blank = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="180" w:lineRule="exact"/></w:pPr><w:r><w:t xml:space="preserve"> </w:t></w:r></w:p>';
+    const cell = (width, content) => '<w:tc><w:tcPr><w:tcW w:w="' + width +
+      '" w:type="dxa"/><w:vAlign w:val="top"/><w:tcMar><w:top w:w="40" w:type="dxa"/><w:left w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tcMar></w:tcPr>' + content + '</w:tc>';
+    const row = (p) => '<w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+      cell(1700, paragraph(p.adSoyad || "—", true) + paragraph("Oda: " + (p.oda || "—"))) +
+      cell(3326, ["Rejim", "Konslar", "Order", "Görüntüleme"].map((label) =>
+        paragraph(label, true) + blank.repeat(3)).join("")) + '</w:tr>';
+    const borders = ["top", "left", "bottom", "right", "insideH", "insideV"].map((edge) =>
+      '<w:' + edge + ' w:val="single" w:sz="4" w:color="808080"/>').join("");
+    const table = '<w:tbl><w:tblPr><w:tblW w:w="5026" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
+      '<w:tblBorders>' + borders + '</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="1700"/><w:gridCol w:w="3326"/></w:tblGrid>' +
+      '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + cell(1700, paragraph("Hasta Adı Soyadı / Oda No", true)) +
+      cell(3326, paragraph("Yapılacaklar", true)) + '</w:tr>' + patients.map(row).join("") + '</w:tbl>';
+    const content = aoeWordParagraph("ÖN KAĞIT", { size:13, bold:true, after:80 }) + table;
+    return content + '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>' +
+      '<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/>' +
+      '<w:pgMar w:top="567" w:right="567" w:bottom="567" w:left="567" w:header="0" w:footer="0"/>' +
+      '<w:cols w:num="2" w:space="720" w:sep="1"/></w:sectPr></w:pPr></w:p>';
+  }
+
   function aoeDocumentHtml() {
     const columns = aoeSplitColumns(aoeSortedPatients());
     return '<!doctype html><html><head><meta charset="utf-8"><title>Vizit Sade</title><style>' +
@@ -6957,7 +6993,11 @@ ${consults || "-"}
       '.labs{font-size:9pt}.imaging,.imaging *,.consult-item,.consult-item *{font-size:9pt}.patient b{font-weight:bold}' +
       '.section-gap{font-size:9pt;line-height:9pt;height:9pt}' +
       '.patient-gap{font-family:Tahoma,Arial,sans-serif;font-size:9pt;line-height:9pt;height:18pt}' +
-      '</style></head><body><div class="title">VİZİT SADE</div>' +
+      '.front-page{break-after:page;page-break-after:always}.front-page h1{font-size:14pt}' +
+      '.front-columns{column-count:2;column-gap:12pt;column-fill:balance}' +
+      '.front-patient{width:100%;table-layout:fixed;border-collapse:collapse}.front-patient tr{break-inside:avoid;page-break-inside:avoid}' +
+      '.front-patient td,.front-patient th{border:1px solid #808080;vertical-align:top;text-align:left;padding:3pt;font-size:9pt}.front-identity{width:34%}.front-tasks{width:66%}.front-label{font-weight:bold;line-height:9pt}.front-blank{height:9pt;line-height:9pt}' +
+      '</style></head><body>' + aoeFrontSheetHtml(aoeSortedPatients()) + '<div class="title">VİZİT SADE</div>' +
       '<table class="columns"><tbody><tr><td>' + columns[0] + '</td><td>' + columns[1] +
       '</td></tr></tbody></table></body></html>';
   }
@@ -7256,7 +7296,7 @@ ${consults || "-"}
       lastClinic = key;
       orderedPatients += entry.missing ? aoeWordXmlColor(entry.previous.xml) : aoeWordPatient(entry.patient);
     });
-    const body = aoeWordParagraph("VİZİT SADE", { size:17, bold:true, after:120 }) + orderedPatients;
+    const body = aoeFrontSheetWord(sortedPatients) + aoeWordParagraph("VİZİT SADE", { size:17, bold:true, after:120 }) + orderedPatients;
     const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:document' + aoeWordNamespaceAttributes(state.aoePreviousWordNamespaces || {}) + '><w:body>' + body +
       '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1843" w:right="1121" w:bottom="1535" w:left="1005" w:header="720" w:footer="0"/><w:cols w:num="2" w:space="720" w:sep="1"/></w:sectPr></w:body></w:document>';

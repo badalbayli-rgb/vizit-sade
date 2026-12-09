@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.4**
+Güncel sürüm: **V1.19.5**
+
+V1.19.5: Word/Google Docs çıktılarının başına iki sütunlu, çizgili tablo biçiminde ön kağıt eklenir. Tabloda hasta adı-soyadı ve oda solda, Yapılacaklar alanı sağdadır; tablo başlığı devam eden sütunlarda tekrarlanır. Rejim, Konslar, Order ve Görüntüleme başlıklarının her birinin altında üç boş satır bulunur. Hasta sayısına sabit sınır uygulanmaz; sayfaya sığan kadar hasta, sol sütundan sağa doğru yerleşir. Ön kağıt bittiğinde ayrıntılı vizit yeni sayfada başlar. Klinik sırası korunur; ön kağıttaki yazı alanları boş bırakılır.
 
 V1.19.4: Gastrointestinal Kanama Çalışması (Tc-99m RBC) / gastrointestinal kanama sintigrafisi Görüntüleme'ye dahildir. Rapor BULGULAR başlığından itibaren, YORUM bölümü de korunarak gösterilir; önceki endikasyon/teknik açıklamalar alınmaz. BULGULAR yoksa YORUM, iki başlık da yoksa mevcut tam rapor gösterilir. Tetkik Takip'te tarih/ad ile ayrıca listelenir.
 

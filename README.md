@@ -1,6 +1,8 @@
 # Vizit Sade
 
-Güncel sürüm: **V1.19.8**
+Güncel sürüm: **V1.19.9**
+
+V1.19.9: BATIN BÜLTENİ başlığı yalnız ilk sayfada 38 punto, sonraki sayfaların üstbilgisinde 13 puntodur.
 
 V1.19.8: Başlık **BATIN BÜLTENİ** olarak değiştirildi. Yalnız üstbilgiye serif gazete yazısı, ince üst çizgi, çift alt çizgi ve tarihli sayı satırı uygulandı. İlk sayfa büyük, sonraki sayfalar küçük üstbilgi kullanır. Hasta tabloları, satır aralıkları ve klinik sırası değişmedi.
 

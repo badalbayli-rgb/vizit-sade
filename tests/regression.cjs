@@ -55,7 +55,7 @@ test('Batin Bulteni newspaper masthead changes only headers and keeps the Turkey
     assert.ok(header.includes('<w:top'));
   }
   assert.ok(first.includes('w:sz w:val="76"'));
-  assert.ok(regular.includes('w:sz w:val="36"'));
+  assert.ok(regular.includes('w:sz w:val="26"'));
   assert.ok(first.includes('GÜNLÜK SERVİS VİZİTİ'));
   assert.equal(run('aoePaperDate(Date.UTC(2026,11,9,22,30))'),'10.12.2026');
   assert.ok(run('aoeFrontSheetWord(frontPatients)').includes('<w:titlePg/>'));

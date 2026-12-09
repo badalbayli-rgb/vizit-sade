@@ -1,7 +1,8 @@
 (() => {
-  const APP_VERSION = "1.19.8";
+  const APP_VERSION = "1.19.9";
   /********************************************************************
-   * VİZİT SADE V1.19.8 KLİNİK PANEL
+   * VİZİT SADE V1.19.9 KLİNİK PANEL
+   * - V1.19.9: İlk sayfa 38 punto; sonraki sayfalarda başlık 13 punto.
    * - V1.19.8: Yalnız üstbilgide Batın Bülteni gazete künyesi.
    * - V1.19.7: Servisin Sesi başlığı, tarihli üstbilgi ve iki yarılı ön kağıt.
    * - V1.19.6: Ön kağıtta hasta başına tek satır, iki sütun ve boş yapılacaklar.
@@ -6949,7 +6950,7 @@ ${consults || "-"}
     const bottomRule = '<w:pBdr><w:bottom w:val="double" w:sz="10" w:space="3" w:color="000000"/></w:pBdr>';
     const kicker = large ? aoeWordParagraph("GÜNLÜK SERVİS VİZİTİ", { size:8, align:"center", after:120 })
       .replace('<w:pPr>', '<w:pPr>' + topRule) : "";
-    const title = aoeWordParagraph("BATIN BÜLTENİ", { size:large ? 38 : 18, bold:true, align:"center", after:30 })
+    const title = aoeWordParagraph("BATIN BÜLTENİ", { size:large ? 38 : 13, bold:true, align:"center", after:30 })
       .replace('<w:pPr>', '<w:pPr>' + (large ? "" : topRule))
       .replace('<w:rPr>', '<w:rPr><w:spacing w:val="' + (large ? 20 : 10) + '"/>');
     const issue = aoeWordParagraph("Sayı: " + aoePaperDate(), { size:large ? 10 : 8, align:"center", after:50 })
@@ -7018,7 +7019,7 @@ ${consults || "-"}
       '.front-columns{column-count:2;column-gap:12pt;column-rule:1px solid #999;column-fill:balance}' +
       '.front-patient{width:100%;table-layout:fixed;border-collapse:collapse}.front-patient tr{break-inside:avoid;page-break-inside:avoid}' +
       '.front-patient td,.front-patient th{border:1px solid #808080;vertical-align:top;text-align:left;padding:3pt;font-size:9pt}.front-row td{height:35pt}.front-identity{width:34%}.front-tasks{width:66%}' +
-      '</style></head><body>' + aoeFrontSheetHtml(aoeSortedPatients()) + '<header class="paper-masthead"><div style="font:bold 18pt Times New Roman,serif">BATIN BÜLTENİ</div><div class="paper-issue">Sayı: ' + aoeEsc(aoePaperDate()) + '</div></header>' +
+      '</style></head><body>' + aoeFrontSheetHtml(aoeSortedPatients()) + '<header class="paper-masthead"><div style="font:bold 13pt Times New Roman,serif">BATIN BÜLTENİ</div><div class="paper-issue">Sayı: ' + aoeEsc(aoePaperDate()) + '</div></header>' +
       '<table class="columns"><tbody><tr><td>' + columns[0] + '</td><td>' + columns[1] +
       '</td></tr></tbody></table></body></html>';
   }
